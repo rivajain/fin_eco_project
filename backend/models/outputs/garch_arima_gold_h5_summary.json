@@ -1,0 +1,167 @@
+{
+  "model": "ARIMA-GARCH(1,1), two-step",
+  "asset": "gold",
+  "units": "percent log returns; variance in percent^2",
+  "design": {
+    "scheme": "expanding",
+    "window": null,
+    "eval_size": 311,
+    "horizon": 5,
+    "n_forecasts": 307,
+    "first_target": "2025-07-14",
+    "last_target": "2026-09-30"
+  },
+  "spec": {
+    "order": [
+      0,
+      0,
+      0
+    ],
+    "dist": "t",
+    "criterion": "bic",
+    "arima_grid": [
+      {
+        "order": [
+          0,
+          0,
+          0
+        ],
+        "aic": 2661.635888065989,
+        "bic": 2671.3382579209765
+      },
+      {
+        "order": [
+          0,
+          0,
+          1
+        ],
+        "aic": 2661.713119096,
+        "bic": 2676.266673878481
+      },
+      {
+        "order": [
+          1,
+          0,
+          0
+        ],
+        "aic": 2661.7680414455162,
+        "bic": 2676.3215962279974
+      },
+      {
+        "order": [
+          2,
+          0,
+          0
+        ],
+        "aic": 2663.534958333129,
+        "bic": 2682.939698043104
+      },
+      {
+        "order": [
+          0,
+          0,
+          2
+        ],
+        "aic": 2663.558350054446,
+        "bic": 2682.9630897644206
+      },
+      {
+        "order": [
+          1,
+          0,
+          1
+        ],
+        "aic": 2663.6111925873524,
+        "bic": 2683.0159322973273
+      },
+      {
+        "order": [
+          2,
+          0,
+          2
+        ],
+        "aic": 2656.065070980044,
+        "bic": 2685.172180545006
+      },
+      {
+        "order": [
+          2,
+          0,
+          1
+        ],
+        "aic": 2663.2907634440407,
+        "bic": 2687.5466880815093
+      },
+      {
+        "order": [
+          1,
+          0,
+          2
+        ],
+        "aic": 2663.3523623880424,
+        "bic": 2687.608287025511
+      }
+    ],
+    "dist_aic": {
+      "normal": 2611.445437691698,
+      "t": 2584.354919388041
+    }
+  },
+  "diagnostics_training_window": {
+    "adf_returns": {
+      "stat": -32.09122010486673,
+      "p_value": 0.0
+    },
+    "arima_params": {
+      "const": 0.06797432064265174,
+      "sigma2": 0.9747614649584847
+    },
+    "garch_params": {
+      "omega": 0.030219564963199136,
+      "alpha[1]": 0.049947934354620055,
+      "beta[1]": 0.9215006404494529,
+      "nu": 6.353748339563411
+    },
+    "persistence_alpha_plus_beta": 0.971448574804073,
+    "ljung_box_10_arima_resid_p": 0.7576562263263419,
+    "ljung_box_10_std_resid_p": 0.8404135051023913,
+    "ljung_box_10_sq_std_resid_p": 0.6156470173568885,
+    "arch_lm_5_before_garch_p": 4.1522923178296154e-11,
+    "arch_lm_5_after_garch_p": 0.3732735726188375,
+    "jarque_bera_std_resid_p": 1.78317516251479e-10,
+    "arima_aic": 2661.635888065989,
+    "garch_aic": 2584.354919388041
+  },
+  "scores": {
+    "mean_race": {
+      "RMSE": 1.7163286105618252,
+      "MAE": 1.202896892502699,
+      "RMSE_naive": 1.7171309763423073,
+      "MAE_naive": 1.2075576402117394,
+      "RMSE_ratio_vs_naive": 0.9995327288415755,
+      "MAE_ratio_vs_naive": 0.9961403517696902,
+      "directional_accuracy_pct": 53.74592833876222,
+      "DM_vs_naive_squared_error": {
+        "statistic": -0.17325100067639226,
+        "p_value": 0.8624541369652532,
+        "mean_loss_difference": -0.0027548904811997934,
+        "n": 307
+      }
+    },
+    "volatility_race": {
+      "variance_RMSE": 8.798969900319285,
+      "QLIKE": 2.2221735096259576,
+      "variance_RMSE_hist": 8.864406717322808,
+      "QLIKE_hist": 2.6785797698107277,
+      "variance_RMSE_ratio_vs_hist": 0.9926180263281866,
+      "QLIKE_minus_hist": -0.45640626018477004,
+      "QLIKE_ratio_vs_hist": 0.8296088601397074,
+      "DM_vs_hist_QLIKE": {
+        "statistic": -1.9823782919953297,
+        "p_value": 0.04743691733284128,
+        "mean_loss_difference": -0.45640626018476965,
+        "n": 307
+      }
+    }
+  }
+}

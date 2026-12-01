@@ -1,0 +1,65 @@
+{
+  "target": "WTI daily log return, percent",
+  "horizon": 1,
+  "n_forecasts": 311,
+  "first_target": "2025-07-03",
+  "last_target": "2026-09-30",
+  "mean_race": {
+    "naive": {
+      "RMSE": 3.356765452234333,
+      "MAE": 2.2771502908623398,
+      "RMSE_ratio": 1.0,
+      "MAE_ratio": 1.0
+    },
+    "ols": {
+      "RMSE": 3.3864711790061066,
+      "MAE": 2.2916001869076097,
+      "RMSE_ratio": 1.0088495092059533,
+      "MAE_ratio": 1.0063456049006752,
+      "DM_vs_naive": {
+        "statistic": 1.2960999113339116,
+        "p_value": 0.1949410655361712,
+        "mean_loss_difference": 0.20031274492504555,
+        "n": 311
+      }
+    },
+    "arima_garch": {
+      "RMSE": 3.3580642210585747,
+      "MAE": 2.277748647237264,
+      "RMSE_ratio": 1.0003869108052745,
+      "MAE_ratio": 1.0002627654298117,
+      "DM_vs_naive": {
+        "statistic": 1.1120068854081042,
+        "p_value": 0.26613518990075336,
+        "mean_loss_difference": 0.008721011439766663,
+        "n": 311
+      }
+    }
+  },
+  "dm_between_mean_models": {
+    "ols_vs_arima_garch": {
+      "statistic": 1.2826961733653337,
+      "p_value": 0.19959854107798325,
+      "mean_loss_difference": 0.19159173348527886,
+      "n": 311
+    }
+  },
+  "volatility_race": {
+    "historical": {
+      "variance_RMSE": 30.393795351452184,
+      "QLIKE": 3.6280961169712787
+    },
+    "arima_garch": {
+      "variance_RMSE": 29.120927750473548,
+      "QLIKE": 3.091533865252703,
+      "variance_RMSE_ratio": 0.9581208076760371,
+      "QLIKE_minus_historical": -0.5365622517185757,
+      "DM_QLIKE_vs_historical": {
+        "statistic": -3.019507471552716,
+        "p_value": 0.002531860480353032,
+        "mean_loss_difference": -0.5365622517185753,
+        "n": 311
+      }
+    }
+  }
+}
