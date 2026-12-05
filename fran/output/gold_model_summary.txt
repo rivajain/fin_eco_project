@@ -1,0 +1,24 @@
+arima_ic: ARIMA(0, 1, 0)
+                               SARIMAX Results                                
+==============================================================================
+Dep. Variable:                      y   No. Observations:                 1005
+Model:                          ARIMA   Log Likelihood                3217.322
+Date:                Sat, 05 Dec 2026   AIC                          -6430.645
+Time:                        19:38:53   BIC                          -6420.819
+Sample:                             0   HQIC                         -6426.911
+                               - 1005                                         
+Covariance Type:                  opg                                         
+==============================================================================
+                 coef    std err          z      P>|z|      [0.025      0.975]
+------------------------------------------------------------------------------
+const          0.0008      0.000      2.505      0.012       0.000       0.001
+sigma2        9.7e-05    3.4e-06     28.503      0.000    9.03e-05       0.000
+===================================================================================
+Ljung-Box (L1) (Q):                   1.10   Jarque-Bera (JB):                69.70
+Prob(Q):                              0.29   Prob(JB):                         0.00
+Heteroskedasticity (H):               1.44   Skew:                            -0.15
+Prob(H) (two-sided):                  0.00   Kurtosis:                         4.25
+===================================================================================
+
+Warnings:
+[1] Covariance matrix calculated using the outer product of gradients (complex-step).
