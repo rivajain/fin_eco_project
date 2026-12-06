@@ -207,6 +207,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Train and evaluate ARIMA-GARCH out of sample.")
     p.add_argument("--asset", choices=["gold", "wti"], default="gold")
     p.add_argument("--eval-size", type=int, default=250, help="evaluation window length (>=250 daily)")
+    p.add_argument("--eval-start", help="first evaluation date, e.g. 2025-07-03 (overrides --eval-size); "
+                                        "the same date gives every model and asset the same split")
     p.add_argument("--horizon", type=int, default=1, choices=[1, 5])
     p.add_argument("--scheme", choices=["expanding", "rolling"], default="expanding")
     p.add_argument("--window", type=int, default=750, help="rolling window length (rolling scheme only)")
@@ -215,6 +217,8 @@ def main() -> None:
 
     r = load_returns(a.asset)
     y, dates = r.to_numpy(float), r.index
+    if a.eval_start:
+        a.eval_size = int((dates >= pd.Timestamp(a.eval_start)).sum())
     if a.eval_size >= len(y) - 250:
         sys.exit(f"eval-size {a.eval_size} leaves too little training data ({len(y)} obs).")
     train = y[: len(y) - a.eval_size]

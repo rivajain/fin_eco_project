@@ -13,6 +13,10 @@ Losses and the DM test come from evaluation.py (our own code, HAC variance with 
 
 Outputs in models/outputs/: comparison_wti_h<h>.json and comparison_wti_h<h>.png
 Add another mean model (e.g. plain ARIMA) with --extra NAME=path.csv:column
+  The file needs a `target_date` (or `date`) column. If it also has `actual`, its units are
+  checked against ours and decimal returns are converted to percent automatically.
+  If a file does not cover every evaluation date the run stops, so one model can never
+  shrink everyone's sample by accident; --allow-fewer scores the common dates only.
 """
 import argparse
 import json
@@ -29,8 +33,24 @@ OUT = BACKEND / "models" / "outputs"
 
 
 def load(path, columns):
-    df = pd.read_csv(path, parse_dates=["target_date"]).set_index("target_date")
-    return df[columns]
+    df = pd.read_csv(path)
+    date_col = "target_date" if "target_date" in df else "date"
+    df[date_col] = pd.to_datetime(df[date_col])
+    return df.set_index(date_col).rename_axis("target_date")[columns]
+
+
+def load_extra(path, col, actual):
+    """Load another model's forecasts; convert decimal returns to percent using its `actual`."""
+    df = load(path, [c for c in ("actual", col) if c in pd.read_csv(path, nrows=0).columns])
+    if "actual" in df:
+        both = df.join(actual.rename("ours"), how="inner")
+        for scale in (1, 100):
+            if np.allclose(both["actual"] * scale, both["ours"], atol=1e-6):
+                df[col] = df[col] * scale
+                break
+        else:
+            raise SystemExit(f"{path}: its actual returns do not match ours in percent or decimal units.")
+    return df[col]
 
 
 def main():
@@ -39,6 +59,8 @@ def main():
     p.add_argument("--garch", help="ARIMA-GARCH forecasts CSV")
     p.add_argument("--ols", help="OLS forecasts CSV")
     p.add_argument("--extra", action="append", default=[], help="NAME=path.csv:column")
+    p.add_argument("--allow-fewer", action="store_true",
+                   help="score only the dates every file covers instead of stopping")
     a = p.parse_args()
     h = a.horizon
 
@@ -46,14 +68,26 @@ def main():
                  ["actual", "mean_forecast", "variance_forecast", "naive_variance"])
     ols = load(a.ols or ROOT / "Joceline-OLS" / f"ols_forecasts_h{h}.csv", ["actual", "ols"])
 
+    files = {"arima_garch": garch, "ols": ols}
     df = garch.rename(columns={"mean_forecast": "arima_garch"}).join(
         ols.rename(columns={"actual": "actual_ols"}), how="inner")
     mean_models = ["ols", "arima_garch"]
     for spec in a.extra:
         name, rest = spec.split("=", 1)
         path, col = rest.rsplit(":", 1)
-        df = df.join(load(path, [col]).rename(columns={col: name}), how="inner")
+        files[name] = load_extra(path, col, garch["actual"]).to_frame()
+        df = df.join(files[name].iloc[:, 0].rename(name), how="inner")
         mean_models.append(name)
+
+    # Every model must cover the same evaluation dates as ARIMA-GARCH.
+    short = {n: f for n, f in files.items() if not garch.index.isin(f.index).all()}
+    if short:
+        for n, f in short.items():
+            print(f"  {n}: covers {f.index.min().date()} to {f.index.max().date()}, "
+                  f"missing {(~garch.index.isin(f.index)).sum()} of {len(garch)} evaluation dates")
+        if not a.allow_fewer:
+            raise SystemExit("Files cover different evaluation dates: align the split, "
+                             "or rerun with --allow-fewer to score the common dates only.")
 
     # Both files must hold the same realised returns, otherwise the dates are misaligned.
     gap = (df["actual"] - df["actual_ols"]).abs().max()
