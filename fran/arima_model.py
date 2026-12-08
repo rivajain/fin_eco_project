@@ -30,7 +30,7 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # no GUI needed, saves figures to files
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -41,28 +41,28 @@ from statsmodels.tools.sm_exceptions import ConvergenceWarning, InterpolationWar
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.stattools import adfuller, kpss
 
-# --------------------------------------------------------------------------
-# Configuration
-# --------------------------------------------------------------------------
+
+
+
 DATA_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = DATA_DIR / "output"
 
 START_DATE = "2021-10-01"
 END_DATE = "2026-10-31"
 
-# name -> (file, date column, price column, label)
+
 SERIES = {
     "brent": ("DCOILBRENTEU.csv", "observation_date", "DCOILBRENTEU", "Brent crude (USD/bbl)"),
     "wti": ("DCOILWTICO.csv", "observation_date", "DCOILWTICO", "WTI crude (USD/bbl)"),
     "gold": ("GC_F_yahoo.csv", "Date", "Close", "Gold futures GC=F (USD/oz)"),
 }
 
-TEST_SHARE = 0.20   # last 20% of observations are held out for forecasting
-MAX_P = 3           # largest AR order tried in the grid search
-MAX_Q = 3           # largest MA order tried in the grid search
-CRITERION = "bic"   # "aic" or "bic" picks the final order
+TEST_SHARE = 0.20
+MAX_P = 3
+MAX_Q = 3
+CRITERION = "bic"
 LB_LAGS = (5, 10, 20)
-SELECT_LB_LAG = 10  # Ljung-Box lag used for the "adequate" model choice
+SELECT_LB_LAG = 10
 ALPHA = 0.05
 
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
@@ -71,15 +71,15 @@ warnings.filterwarnings("ignore", message=".*Non-stationary starting.*")
 warnings.filterwarnings("ignore", message=".*Non-invertible starting.*")
 
 
-# --------------------------------------------------------------------------
-# 1-2. Data
-# --------------------------------------------------------------------------
+
+
+
 def load_prices(name: str) -> pd.Series:
     """Return a clean daily price series for the sample window."""
     file, date_col, price_col, _ = SERIES[name]
     df = pd.read_csv(DATA_DIR / file)
     df[date_col] = pd.to_datetime(df[date_col])
-    prices = pd.to_numeric(df[price_col], errors="coerce")  # FRED blanks -> NaN
+    prices = pd.to_numeric(df[price_col], errors="coerce")
     s = pd.Series(prices.values, index=df[date_col], name=name).sort_index()
     s = s.loc[START_DATE:END_DATE].dropna()
     if (s <= 0).any():
@@ -96,9 +96,9 @@ def train_test_split(series: pd.Series, test_share: float = TEST_SHARE):
     return series.iloc[:-n_test], series.iloc[-n_test:]
 
 
-# --------------------------------------------------------------------------
-# 3. Stationarity
-# --------------------------------------------------------------------------
+
+
+
 def stationarity_tests(x: pd.Series, label: str) -> dict:
     """ADF (H0: unit root) and KPSS (H0: stationary)."""
     adf_stat, adf_p, *_ = adfuller(x, autolag="AIC")
@@ -108,14 +108,14 @@ def stationarity_tests(x: pd.Series, label: str) -> dict:
         "adf_stat": adf_stat,
         "adf_p": adf_p,
         "kpss_stat": kpss_stat,
-        "kpss_p": kpss_p,  # statsmodels caps this at 0.01 / 0.10
+        "kpss_p": kpss_p,
         "stationary": bool(adf_p < ALPHA and kpss_p > ALPHA),
     }
 
 
-# --------------------------------------------------------------------------
-# 4. Identification
-# --------------------------------------------------------------------------
+
+
+
 def fit_arma(y: np.ndarray, p: int, q: int):
     """ARMA(p, q) with constant on returns == ARIMA(p, 1, q) with drift on log prices."""
     return ARIMA(y, order=(p, 0, q), trend="c").fit()
@@ -132,7 +132,7 @@ def order_grid(y: np.ndarray) -> pd.DataFrame:
                                     model_df=p + q)
                 rows.append({"p": p, "q": q, "aic": res.aic, "bic": res.bic, "llf": res.llf,
                              f"lb_p_lag{SELECT_LB_LAG}": float(lb["lb_pvalue"].iloc[0])})
-            except Exception as exc:  # a few combos may fail to estimate
+            except Exception as exc:
                 rows.append({"p": p, "q": q, "aic": np.nan, "bic": np.nan, "llf": np.nan,
                              f"lb_p_lag{SELECT_LB_LAG}": np.nan, "error": str(exc)})
     return pd.DataFrame(rows).sort_values(CRITERION).reset_index(drop=True)
@@ -152,11 +152,11 @@ def select_orders(grid: pd.DataFrame) -> dict:
     return {"ic": (int(ic.p), int(ic.q)), "adequate": (int(adequate.p), int(adequate.q))}
 
 
-# --------------------------------------------------------------------------
-# 5. Diagnostics
-# --------------------------------------------------------------------------
+
+
+
 def residual_diagnostics(res, n_params: int) -> dict:
-    resid = np.asarray(res.resid)[1:]  # drop the first (initialisation) residual
+    resid = np.asarray(res.resid)[1:]
     lb = acorr_ljungbox(resid, lags=list(LB_LAGS), model_df=n_params)
     jb_stat, jb_p, skew, kurt = jarque_bera(resid)
     arch_stat, arch_p, *_ = het_arch(resid, nlags=10)
@@ -170,9 +170,9 @@ def residual_diagnostics(res, n_params: int) -> dict:
     return out
 
 
-# --------------------------------------------------------------------------
-# 6. Out-of-sample forecasting
-# --------------------------------------------------------------------------
+
+
+
 def rolling_forecast(returns: pd.Series, n_test: int, orders: dict) -> pd.DataFrame:
     """Expanding-window one-step-ahead forecasts, re-estimating at every origin.
 
@@ -211,18 +211,18 @@ def forecast_metrics(fc: pd.DataFrame, prices: pd.Series, models) -> pd.DataFram
             "mae_return": float(np.mean(np.abs(err))),
             "rmse_price": float(np.sqrt(np.mean(price_err ** 2))),
             "mae_price": float(np.mean(np.abs(price_err))),
-            # random walk forecasts 0, so it has no direction: report NaN
+
             "directional_accuracy": float(hit.mean()) if model != "random_walk" else np.nan,
         })
     out = pd.DataFrame(rows).set_index("model")
     rw = out.loc["random_walk", "rmse_return"]
-    out["rmse_vs_random_walk"] = out["rmse_return"] / rw  # < 1 means beats the RW
+    out["rmse_vs_random_walk"] = out["rmse_return"] / rw
     return out
 
 
-# --------------------------------------------------------------------------
-# Figures
-# --------------------------------------------------------------------------
+
+
+
 def save_figures(name, label, prices, returns, res, fc, main_col):
     OUTPUT_DIR.mkdir(exist_ok=True)
 
@@ -271,9 +271,9 @@ def save_figures(name, label, prices, returns, res, fc, main_col):
     plt.close(fig)
 
 
-# --------------------------------------------------------------------------
-# Driver
-# --------------------------------------------------------------------------
+
+
+
 def run_series(name: str, make_figures: bool = True) -> dict:
     label = SERIES[name][3]
     prices = load_prices(name)
@@ -288,7 +288,7 @@ def run_series(name: str, make_figures: bool = True) -> dict:
     grid = order_grid(train.to_numpy())
     selected = select_orders(grid)
 
-    # One forecast column per distinct order: "arima_ic" and, if different, "arima_adequate".
+
     orders = {"arima_ic": selected["ic"]}
     if selected["adequate"] != selected["ic"]:
         orders["arima_adequate"] = selected["adequate"]
@@ -313,7 +313,7 @@ def run_series(name: str, make_figures: bool = True) -> dict:
         "n_train": len(train),
         "n_test": len(test),
         "train_end": train.index.max().date(),
-        # ARIMA(p, 1, q) orders on log prices, keyed by forecast column
+
         "orders": {col: (p, 1, q) for col, (p, q) in orders.items()},
         "main_model": main_col,
         "stationarity": stationarity,

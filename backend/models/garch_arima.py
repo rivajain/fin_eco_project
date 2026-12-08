@@ -42,15 +42,15 @@ from statsmodels.tsa.stattools import adfuller
 from scipy import stats
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BACKEND_DIR))  # so `evaluation` imports when run as a script
-from evaluation import dm_test, mae, qlike, rmse  # noqa: E402  (shared loss functions)
+sys.path.insert(0, str(BACKEND_DIR))
+from evaluation import dm_test, mae, qlike, rmse
 
 DATA_FILE = BACKEND_DIR / "data" / "returns.csv"
 OUT_DIR = Path(__file__).resolve().parent / "outputs"
 EPS = 1e-12
 
 
-# ---------------------------------------------------------------- estimation
+
 def fit_arima(y: np.ndarray, order: tuple[int, int, int]):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -82,25 +82,29 @@ def select_spec(y_train: np.ndarray, max_p: int = 2, max_q: int = 2, criterion: 
             dist_aic[d] = float(fit_garch(resid, d).aic)
         except Exception:
             continue
+    if not dist_aic:
+        raise RuntimeError("No GARCH error distribution could be estimated.")
     dist = min(dist_aic, key=dist_aic.get)
     return {"order": best["order"], "dist": dist, "criterion": criterion,
             "arima_grid": sorted(grid, key=lambda g: g[criterion]),
             "dist_aic": dist_aic}
 
 
-def forecast_one(y_train: np.ndarray, order, dist: str, horizon: int) -> tuple[float, float]:
-    """h-step-ahead mean and variance forecast from data up to the origin."""
-    ar = fit_arima(y_train, tuple(order))
+def forecast_from_fit(ar, dist: str, horizon: int) -> tuple[float, float]:
+    """Return mean and variance forecasts from an already fitted ARIMA model."""
     mean_fc = float(np.asarray(ar.forecast(steps=horizon))[horizon - 1])
-    try:
-        g = fit_garch(np.asarray(ar.resid), dist)
-        var_fc = float(g.forecast(horizon=horizon, reindex=False).variance.values[-1, horizon - 1])
-    except Exception:
-        var_fc = float(np.var(ar.resid, ddof=1))  # fallback, counted in the summary
+    g = fit_garch(np.asarray(ar.resid), dist)
+    var_fc = float(g.forecast(horizon=horizon, reindex=False).variance.values[-1, horizon - 1])
     return mean_fc, max(var_fc, EPS)
 
 
-# --------------------------------------------------------------- diagnostics
+def forecast_one(y_train: np.ndarray, order, dist: str, horizon: int) -> tuple[float, float]:
+    """h-step-ahead mean and variance forecast from data up to the origin."""
+    ar = fit_arima(y_train, tuple(order))
+    return forecast_from_fit(ar, dist, horizon)
+
+
+
 def diagnostics(y_train: np.ndarray, order, dist: str) -> dict:
     """Diagnostics on the final training-window fit (for the report's Models section)."""
     warnings.filterwarnings("ignore", category=FutureWarning)
@@ -131,7 +135,7 @@ def diagnostics(y_train: np.ndarray, order, dist: str) -> dict:
     }
 
 
-# ------------------------------------------------------- out-of-sample loop
+
 def rolling_forecasts(y: np.ndarray, dates: pd.DatetimeIndex, order, dist: str, eval_size: int,
                       horizon: int, scheme: str, window: int | None) -> pd.DataFrame:
     n = len(y)
@@ -145,7 +149,7 @@ def rolling_forecasts(y: np.ndarray, dates: pd.DatetimeIndex, order, dist: str, 
         t = o + horizon - 1
         hist_var = float(np.var(y_tr, ddof=1))
         rows.append({
-            "origin_date": dates[o - 1].date(),  # last date the model saw
+            "origin_date": dates[o - 1].date(),
             "target_date": dates[t].date(),
             "mean_forecast": m,
             "variance_forecast": v,
@@ -182,8 +186,8 @@ def score(fc: pd.DataFrame, horizon: int) -> dict:
         "variance_RMSE": rmse(rv, gv), "QLIKE": qlike(rv, gv),
         "variance_RMSE_hist": rmse(rv, hv), "QLIKE_hist": qlike(rv, hv),
         "variance_RMSE_ratio_vs_hist": rmse(rv, gv) / max(rmse(rv, hv), EPS),
-        # QLIKE can be negative when variances are below 1 (percent^2), so a ratio is
-        # only meaningful when both are positive; the difference is always valid.
+
+
         "QLIKE_minus_hist": qlike(rv, gv) - qlike(rv, hv),
         "QLIKE_ratio_vs_hist": (qlike(rv, gv) / qlike(rv, hv)
                                 if qlike(rv, gv) > 0 and qlike(rv, hv) > 0 else None),
@@ -192,7 +196,7 @@ def score(fc: pd.DataFrame, horizon: int) -> dict:
     return {"mean_race": mean_race, "volatility_race": vol_race}
 
 
-# ----------------------------------------------------------------------- CLI
+
 def load_returns(asset: str) -> pd.Series:
     if not DATA_FILE.exists():
         sys.exit(f"{DATA_FILE} not found. Run `python data/fetch_data.py` first.")

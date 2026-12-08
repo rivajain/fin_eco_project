@@ -23,7 +23,7 @@ REGRESSORS = ["y", "usd_ret", "vix_chg", "ry10_chg", "spread", "gold_ret"]
 
 def load_data(data_dir=DATA_DIR, start=START, end=END):
     """Load the CSVs, clean them, and return WTI returns + regressors (all on day t)."""
-    # 1. load all files into one table of levels
+
     columns = {}
     for name, (file, col) in SERIES.items():
         df = pd.read_csv(Path(data_dir) / file)
@@ -31,7 +31,7 @@ def load_data(data_dir=DATA_DIR, start=START, end=END):
         columns[name] = pd.Series(values.values, index=pd.to_datetime(df[df.columns[0]]))
     raw = pd.concat(columns, axis=1).sort_index().loc[start:end]
 
-    # 2. clean: keep WTI trading days, forward-fill regressors max 3 days
+
     others = ["brent", "gold", "usd", "vix", "ry10"]
     clean = raw.copy()
     clean[others] = clean[others].ffill(limit=3)
@@ -39,14 +39,14 @@ def load_data(data_dir=DATA_DIR, start=START, end=END):
     if (clean["wti"] <= 0).any():
         raise ValueError("WTI has non-positive prices: log returns impossible")
 
-    # 3. returns and regressors
+
     data = pd.DataFrame(index=clean.index)
-    data["y"]        = 100 * np.log(clean["wti"]).diff()      # WTI log return, %
-    data["usd_ret"]  = 100 * np.log(clean["usd"]).diff()      # dollar % change
-    data["vix_chg"]  = clean["vix"].diff()                    # VIX change, points
-    data["ry10_chg"] = 100 * clean["ry10"].diff()             # real yield change, bp
-    data["spread"]   = 100 * (np.log(clean["brent"]) - np.log(clean["wti"]))  # Brent premium, %
-    data["gold_ret"] = 100 * np.log(clean["gold"]).diff()     # gold log return, %
+    data["y"]        = 100 * np.log(clean["wti"]).diff()
+    data["usd_ret"]  = 100 * np.log(clean["usd"]).diff()
+    data["vix_chg"]  = clean["vix"].diff()
+    data["ry10_chg"] = 100 * clean["ry10"].diff()
+    data["spread"]   = 100 * (np.log(clean["brent"]) - np.log(clean["wti"]))
+    data["gold_ret"] = 100 * np.log(clean["gold"]).diff()
     return data.dropna()
 
 
@@ -78,7 +78,7 @@ def forecast_ols(data, h=1, eval_frac=0.25):
 
     rows = []
     for j in range(split, n):
-        train_end = j - h + 1              # only rows whose target is already known
+        train_end = j - h + 1
         beta_j, *_ = np.linalg.lstsq(X_all[:train_end], y_all[:train_end], rcond=None)
         origin = model_df.index[j]
         rows.append({
@@ -111,7 +111,7 @@ if __name__ == "__main__":
         r = loss_ratios(fc)
         print(f"h={h}: {len(fc)} forecasts | RMSE ratio {r['rmse_ratio']:.3f} | MAE ratio {r['mae_ratio']:.3f}")
         fc.to_csv(Path(__file__).resolve().parent / f"ols_forecasts_h{h}.csv")
-        
+
 
 
 

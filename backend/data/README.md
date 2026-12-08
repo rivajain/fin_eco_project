@@ -1,6 +1,22 @@
 # Data
 
-Run from `backend/`:
+Bundled source data lives in `backend/data/raw/` and is shared by the Joceline OLS and
+Fran ARIMA implementations. The data files were copied from their original project
+folders so the model scripts can be run from the backend without those relative paths.
+
+Asset map:
+
+| Asset key | Source ticker | Price column |
+|---|---|---|
+| `brent` | FRED `DCOILBRENTEU` | `DCOILBRENTEU` |
+| `wti` | FRED `DCOILWTICO` | `DCOILWTICO` |
+| `gold` | Yahoo `GC=F` | `Close` (Fran) / `Adj Close` (Joceline; same bundled values) |
+
+Run the reproduction from the repository root with `python backend/reproduce.py`.
+It writes expanding- and rolling-window forecast CSVs and a JSON scorecard to
+`backend/models/outputs/`.
+
+The separate dataset builder can also be run from `backend/`:
 
 ```bash
 python data/fetch_data.py                      # download from FRED, window 2021-10-01 to 2026-09-30
@@ -13,9 +29,9 @@ Manual download: on each FRED series page click **Download → CSV** and save th
 
 | File | Content |
 |---|---|
-| `raw/*.csv` | untouched downloads, one per series |
+| `raw/*.csv` | source downloads used by both model implementations |
 | `prices.csv` | date-aligned daily levels: `wti`, `gold`, plus candidate OLS regressors |
-| `returns.csv` | `wti_ret`, `gold_ret` = 100 × ln(P_t / P_{t-1}), percent |
+| `returns.csv` | legacy dataset-builder outputs (`wti_ret`, `gold_ret`) |
 | `metadata.json` | sources, download time (UTC), cleaning log |
 
 ## Sources
@@ -36,8 +52,8 @@ return at t, otherwise it is not a real forecast.
 ## Missing values and non-trading days
 
 - FRED writes `.` on holidays; these become missing.
-- Target prices are **not** forward-filled (a filled price creates a fake 0% return).
-  Only dates where both WTI and gold have a price are kept, so a return can span a
-  day on which one market was closed.
+- The reproduction models calculate returns on each target asset's observed trading
+  dates; target prices are never forward-filled.
+- For the OLS factors, other-market and macro levels are forward-filled by at most
+  three days before the target-calendar join, matching Joceline's original loader.
 - Non-positive prices are dropped (log return undefined).
-- Regressors are forward-filled for at most 3 days on target dates; the count is logged.

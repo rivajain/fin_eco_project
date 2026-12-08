@@ -32,9 +32,9 @@ def load_fred(series_id, offline):
         RAW_DIR.mkdir(exist_ok=True)
         pd.read_csv(FRED_URL.format(series_id)).to_csv(path, index=False)
     df = pd.read_csv(path)
-    s = pd.to_numeric(df.iloc[:, 1], errors="coerce")  # holidays are blank or "."
+    s = pd.to_numeric(df.iloc[:, 1], errors="coerce")
     s.index = pd.to_datetime(df.iloc[:, 0])
-    return s.dropna().groupby(level=0).last()  # one value per date
+    return s.dropna().groupby(level=0).last()
 
 
 def load_gold(offline):
@@ -50,7 +50,7 @@ def load_gold(offline):
     df = pd.read_csv(GOLD_FILE, index_col=0)
     s = pd.to_numeric(df["Close"], errors="coerce")
     s.index = pd.to_datetime(df.index, errors="coerce")
-    return s[s.index.notna()].dropna().groupby(level=0).last()  # one value per date
+    return s[s.index.notna()].dropna().groupby(level=0).last()
 
 
 def main():
@@ -67,17 +67,17 @@ def main():
 
     data = pd.concat(series, axis=1, sort=True).loc[START:END]
 
-    # Returns per asset, each on its own trading days, so adding gold never changes
-    # the WTI sample. No forward fill: a filled price would create a fake 0% return.
+
+
     returns = {}
     for t in targets:
         p = data[t].dropna()
         p = p[p > 0]
         returns[f"{t}_ret"] = (100 * np.log(p / p.shift(1))).dropna()
-    returns = pd.concat(returns, axis=1, sort=True)  # blank where an asset did not trade
+    returns = pd.concat(returns, axis=1, sort=True)
 
-    # prices.csv is on WTI trading days (the OLS target). Regressors: gaps filled
-    # for at most 3 days, not lagged here, so the OLS model must use the value at t-1.
+
+
     wti_days = data["wti"].dropna().index
     panel = data.reindex(wti_days)
     panel[panel.columns.drop(targets)] = panel[panel.columns.drop(targets)].ffill(limit=3)

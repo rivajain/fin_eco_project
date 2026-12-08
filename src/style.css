@@ -5,7 +5,7 @@
 @media(max-width:1000px){.topbar{height:auto;flex-wrap:wrap}.top-nav{order:3;flex-basis:100%;justify-content:flex-start;overflow:auto}.content{grid-template-columns:1fr}.right-rail{grid-column:1;grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.race-main,.game-layout{grid-column:1}.race-main{height:350px}.market-panel{grid-column:span 2}.game-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.story-panel{grid-column:span 2}}
 @media(max-width:650px){.brand{min-width:0;flex:1}.brand-text strong{font-size:8px;white-space:normal}.brand-text span{font-size:12px}.logo-tile{width:47px;height:47px}.logo-tile img{width:43px}.profile{min-width:auto}.profile img{width:28px}.profile small{display:none}.gear{padding:6px}.nav-btn{font-size:11px}.content{padding:6px}.race-main{height:290px}.race-info{top:9px;left:9px;min-width:180px;padding:7px}.race-info b{font-size:13px}.race-info span{font-size:12px}.round-sign{top:85px;padding:7px 10px;gap:7px}.round-sign b{font-size:8px}.track-runners{top:48%;height:44%}.race-horse{width:82px;margin-left:-35px}.race-horse img{width:84px;height:65px}.horse-label{font-size:6px;padding:3px}.finish-line{right:5%;width:14px}.game-layout,.right-rail{grid-template-columns:1fr}.story-panel,.market-panel{grid-column:auto}.model-grid{grid-template-columns:1fr}.model-card{grid-template-columns:78px 1fr;padding:9px}.model-card>img{width:75px;height:72px}.overlay-page{padding:12px}.page-heading h1{font-size:15px}.footer{font-size:10px;gap:8px;flex-wrap:wrap}}
 
-/* Added game polish: persistent sidebar, pixel motion, betting and ESG */
+
 .top-status{font-family:var(--pixel);font-size:8px;color:#d4e2f2;display:flex;align-items:center;gap:8px;white-space:nowrap;background:#102440;border:1px solid #355779;padding:9px 11px;border-radius:4px}.status-dot{width:8px;height:8px;border-radius:50%;background:#67e69a;box-shadow:0 0 8px #67e69a}
 .content{grid-template-columns:190px minmax(0,1fr) 300px;gap:10px}
 .left-sidebar{grid-column:1;grid-row:1 / span 4;position:sticky;top:8px;align-self:start;background:linear-gradient(180deg,#102541,#09182d);border:2px solid #3c5c80;box-shadow:inset 0 0 0 1px #183351;border-radius:7px;padding:10px 8px;min-height:620px;display:flex;flex-direction:column;gap:5px}
@@ -28,7 +28,7 @@
 .backtest-panel{margin:18px 0;background:#0c1e35;border:2px solid #426184;border-radius:6px;padding:15px}.backtest-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.backtest-head small{font-family:var(--pixel);font-size:8px;color:var(--yellow)}.backtest-head h2{font-size:19px;margin:7px 0}.backtest-head p{font-size:12px;color:#b2c7df;line-height:1.45;max-width:540px}.backtest-head label{font-size:12px;color:#c7d9ec;display:grid;gap:5px}.backtest-head select{background:#102945;color:#edf5ff;border:1px solid #48698d;padding:7px;border-radius:3px}.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.metric-card{display:grid;gap:6px;background:#132b48;border:1px solid #3a5879;padding:9px;border-radius:4px}.metric-card small{font-family:var(--pixel);font-size:7px;color:#f4d858}.metric-card b{font-size:12px;color:#f1f6fd}.metric-card span{font-size:11px;color:#b8cce2}.eval-meta{font-size:11px;color:#abc1dc;margin:9px 0}.dm-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dm-list>div{display:flex;justify-content:space-between;gap:8px;padding:8px;background:#142c49;border:1px solid #39597d;font-size:11px}.dm-list b{color:#f3d44d;white-space:nowrap}.api-error{color:#ff9c8c;font-size:12px}.custom-ols-toggle{display:flex!important;grid-template-columns:1fr auto!important;align-items:center;gap:10px}.custom-ols-toggle input{width:17px;height:17px;accent-color:var(--yellow)}
 @media(max-width:650px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dm-list{grid-template-columns:1fr}.backtest-head{flex-direction:column}}
 
-/* Reference-matched pixel art: cutouts and race scene taken from the supplied artwork. */
+
 .topbar{height:106px;padding:8px 28px;gap:20px}
 .brand{min-width:0;gap:18px}
 .logo-tile{width:102px;height:82px;flex:0 0 102px;background:transparent;border:0;box-shadow:none}
@@ -87,23 +87,19 @@
  .race-main{min-height:240px;aspect-ratio:1.8}
  .track-runners{top:57%;height:25%}
  .track-runners.staging .race-horse{transition:none}
- .track-runners.staging .horse-ols{z-index:3;transform:translate(0,16px)}
- .track-runners.staging .horse-arima{z-index:2;transform:translate(90px,0)}
- .track-runners.staging .horse-hybrid{z-index:1;transform:translate(180px,-16px)}
  .race-horse{width:78px;margin-left:-39px}
  .race-horse img{width:78px;height:56px}
  .horse-label{top:-20px;font-size:6px;padding:2px 3px;border-width:1px}
 }
 
-/* Reference fidelity view: use the supplied screenshot itself, not a re-illustration.
-   Its 3:2 aspect ratio is retained so all pixel-art geometry remains exact. */
+
 .reference-fidelity{min-height:100vh;background:#08162a;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;margin:0;overflow-x:hidden}
 .reference-fidelity-image{display:block;width:min(100vw,1536px);height:auto;aspect-ratio:3/2;object-fit:contain;image-rendering:auto}
 .reference-fidelity-actions{width:min(100vw,1536px);box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:#08162a;color:#91a8c5;font:12px var(--pixel,monospace)}
 .reference-fidelity-actions button{background:#f1cc42;color:#12233a;border:2px solid #fff0a3;border-radius:4px;padding:10px 15px;font-weight:800;cursor:pointer}
 .reference-fidelity-actions button:hover{filter:brightness(1.06)}
 
-/* Laptop-friendly compact layout and Mario-inspired arcade race feedback */
+
 @media (min-width: 900px) and (max-height: 900px){
  .topbar{height:64px;padding:5px 12px;gap:10px}
  .brand{min-width:245px}.logo-tile{width:48px;height:48px}.logo-tile img{width:42px;height:40px}
@@ -127,7 +123,7 @@
 .stock-tile b{font:10px var(--pixel);white-space:nowrap}.stock-tile small{color:#a9bfd9;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stock-tile em{font-size:11px;color:#72e6a3;font-style:normal}.stock-spark{font:17px var(--mono);color:#f6d448;letter-spacing:1px}.stock-tile.chosen{border-color:#ffe45b;background:linear-gradient(#31577c,#142d4b);box-shadow:0 0 0 2px #ffda39,0 3px #071426}
 @media(max-width:800px){.stock-board{grid-template-columns:repeat(3,minmax(0,1fr))}.content{display:block}.race-main{height:310px}}
 
-/* Updated flow: full contender field, fixed side navigation, compact laptop viewport */
+
 .content{grid-template-columns:160px minmax(0,1fr) 260px;gap:8px;padding:8px;align-items:start;min-height:calc(100vh - 106px);}
 .left-sidebar{grid-column:1;grid-row:1 / span 5;position:sticky;top:6px;min-height:calc(100vh - 122px);height:calc(100vh - 122px);overflow:hidden;padding:7px;gap:3px}
 .side-nav{font-size:11px;padding:7px 5px;white-space:nowrap}
@@ -144,7 +140,7 @@
 @media(max-width:1050px){.content{grid-template-columns:130px minmax(0,1fr)}.left-sidebar{grid-column:1}.race-main,.game-layout{grid-column:2}.right-rail{grid-column:2;grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.market-panel{grid-column:span 2}}
 
 
-/* Laptop viewport correction: keep the race controls in view and avoid duplicated race banner */
+
 @media (min-width: 1001px) and (max-height: 900px) {
   .content { grid-template-columns: 150px minmax(0,1fr) 245px !important; gap: 7px !important; padding: 6px !important; }
   .left-sidebar { height: calc(100vh - 70px) !important; min-height: 0 !important; overflow: hidden !important; }
@@ -259,7 +255,7 @@
 .horse-explain-card p{font-size:10px!important;line-height:1.35;margin:0 0 4px!important;color:#c1d0e4}
 .horse-explain-card code{font-size:9px;color:#f0c979;white-space:normal}
 
-/* Character-led first-run setup and animated dialogue */
+
 .onboarding-backdrop{z-index:80;background:rgba(2,8,19,.88)}
 .onboarding-card{width:min(560px,100%);background:linear-gradient(145deg,#173456,#08182d);border:3px solid #e6c844;border-radius:9px;box-shadow:0 0 0 4px #294565,0 20px 70px #000;padding:clamp(18px,4vw,30px);color:#f5f8ff;animation:onboard-pop .32s ease-out}
 .onboarding-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:8px}
@@ -286,7 +282,7 @@
 @keyframes onboard-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 @media(max-width:480px){.coach-dialogue{grid-template-columns:75px 1fr;gap:9px}.coach-animated{width:75px;height:110px}.speech-panel{padding:10px}.speech-panel h2{font-size:15px}.dialogue-copy{font-size:12px}}
 
-/* Storyboard visual pass: match the supplied Forecasting Horserace UI */
+
 :root{--navy:#06152c;--navy2:#0a2040;--panel:#0b1f3b;--panel2:#123052;--edge:#42688e;--yellow:#ffda38;--ink:#f7f8ff;--muted:#b6cbe3}
 html,body,#root{background:#06142a}
 .game-shell{background:linear-gradient(180deg,#06152b,#0b2340 50%,#06152b);min-height:100vh}
@@ -374,7 +370,7 @@ html,body,#root{background:#06142a}
 @media(max-width:980px){.content{grid-template-columns:1fr}.left-sidebar{grid-column:1;grid-row:auto;display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-height:0}.sidebar-brand{width:100%;margin:0}.side-nav{width:auto;flex:1}.race-main,.game-layout{grid-column:1}.game-layout{grid-template-columns:1fr 1fr}.right-rail{grid-column:1;grid-row:auto}}
 @media(max-width:620px){.topbar{height:auto;flex-wrap:wrap}.brand{width:100%}.top-nav{justify-content:flex-start;overflow:auto}.content{padding:6px}.race-main{height:210px}.game-layout{grid-template-columns:1fr}.horse-explain-list{grid-template-columns:1fr}.horse-explain-card{display:grid;grid-template-columns:90px 1fr;gap:5px}.horse-explain-heading{grid-row:span 3}.model-grid{grid-template-columns:1fr}.onboarding-card{padding:15px}.coach-dialogue{grid-template-columns:75px 1fr}}
 
-/* Assessment-required pre-race settings and post-race econometric report */
+
 .evaluation-setup{display:grid;gap:9px;padding:10px;margin:10px 0;background:#06172b;border:1px solid #456b92;border-radius:4px}
 .evaluation-setup-title{font-family:var(--pixel);font-size:8px;color:#ffe15a;display:flex;justify-content:space-between;gap:8px}
 .evaluation-setup-title small{font:10px var(--ui);color:#b8cce3}
@@ -388,7 +384,7 @@ html,body,#root{background:#06142a}
 .eval-results h3{font-size:16px;margin:0}.eval-results h4{font-size:12px;color:#ffdf58;margin:14px 0 7px}
 .eval-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
 .eval-title-row>span,.eval-foot{font-size:10px;color:#abc1dc;line-height:1.5}
-.eval-score-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.eval-score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
 .eval-score-card{min-width:0;padding:8px;background:#102947;border:1px solid #3b5e82;border-top:3px solid #52baff;border-radius:4px;display:grid;gap:5px}
 .eval-score-card.benchmark{border-top-color:#f4d44f;background:#192b40}
 .eval-score-card b{font-size:10px;overflow-wrap:anywhere;color:#f5f8ff}
@@ -397,13 +393,21 @@ html,body,#root{background:#06142a}
 .evaluation-chart{width:100%;height:auto;max-height:220px;background:#081a30;border:1px solid #29496c;border-radius:3px}
 .eval-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:#c9d9eb}
 .eval-legend span:nth-child(1){color:#f5d64c}.eval-legend span:nth-child(2){color:#34e08b}.eval-legend span:nth-child(3){color:#54bfff}.eval-legend span:nth-child(4){color:#ffb44b}
+.eval-legend span:nth-child(5){color:#c58aff}
+.backtest-dashboard{display:grid;gap:5px}
+.backtest-dashboard>p,.dashboard-meta,.dashboard-unit-note{font-size:9px;line-height:1.35;color:#abc1dc;margin:0}
+.dashboard-table{display:grid;gap:2px}
+.dashboard-table>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;font-size:9px;color:#d8e8f9}
+.dashboard-table>div:first-child{color:#f4d858}
+.dashboard-volatility{display:grid;gap:2px;padding-top:4px;border-top:1px solid #345778;font-size:9px;color:#c5d6e8}
+.dashboard-volatility b{color:#f4d858}
 .eval-dm-table{display:grid;border:1px solid #345778;border-radius:3px;overflow:hidden}
 .eval-dm-table>div{display:grid;grid-template-columns:1.7fr .8fr .8fr 1.1fr;gap:6px;padding:6px;background:#0b2039;border-bottom:1px solid #2b4969;font-size:10px}
 .eval-dm-table>div:first-child{background:#173657;color:#ffe15a}
 .eval-dm-table span{overflow-wrap:anywhere}
 @media(max-width:760px){.eval-score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.outcome-board{padding:12px}.eval-dm-table>div{grid-template-columns:1.5fr .7fr .7fr .9fr;font-size:9px}}
 
-/* Storyboard-matched tutorial: each dialogue step displays its pixel-art screen */
+
 .storyboard-tutorial{width:min(900px,96vw);max-height:94vh;overflow:auto;padding:clamp(12px,2vw,22px);background:linear-gradient(180deg,#102d50 0%,#06172b 100%);border:3px solid #e7c844;box-shadow:0 0 0 4px #27486c,0 20px 70px #000}
 .storyboard-tutorial .onboarding-top{margin-bottom:10px}
 .storyboard-tutorial h2{font-size:clamp(16px,2vw,22px)}
@@ -422,7 +426,7 @@ html,body,#root{background:#06142a}
 .skip-tutorial{display:block;margin:9px auto 0!important}
 @media(max-width:600px){.storyboard-tutorial .coach-dialogue{grid-template-columns:66px 1fr}.storyboard-tutorial .coach-animated{height:90px}.storyboard-screen img{max-height:26vh}}
 
-/* Full arcade start/tutorial experience, with an illustrated world rather than screenshot panels */
+
 .intro-stage{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:#071327 url('/pixel/reference-race-scene.png') center/cover no-repeat}
 .intro-stage:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#071327dd,#07132788,#071327dd)}
 .arcade-landing{position:relative;width:min(780px,94vw);padding:clamp(20px,4vw,44px);border:4px solid #e8c93e;border-radius:12px;background:linear-gradient(180deg,#123960f5,#071a31f7);box-shadow:0 0 0 5px #294c77,0 20px 70px #000a;text-align:center;color:#fff}
@@ -463,7 +467,7 @@ html,body,#root{background:#06142a}
 @media(max-width:620px){.intro-stage{padding:12px}.sound-controls{top:7px;right:7px}.sound-controls input{width:60px}.coach-world{height:340px}.coach-character{width:38%;height:65%}.coach-speech{right:3%;top:7%;width:61%;padding:12px}.tutorial-buttons button{min-width:78px;padding:10px}.arcade-landing{padding:25px 15px}.landing-brand{gap:5px}}
 @media(prefers-reduced-motion:reduce){.landing-horse,.coach-character,.winner-cup,.winner-horse img,.confetti{animation:none!important}}
 
-/* Polished pixel-art Coach Pixel + garden paddock tutorial */
+
 .coach-world{
   isolation:isolate;
   background:#68b8ee url('/pixel/tutorial-race-background.png') center/cover no-repeat!important;
@@ -509,9 +513,6 @@ html,body,#root{background:#06142a}
  .coach-speech p{font-size:12px!important}
 }
 @media(max-width:800px){
-  .track-runners.staging .horse-arima{transform:translate(56px,0)}
-  .track-runners.staging .horse-hybrid{transform:translate(112px,-12px)}
-  .track-runners.staging .horse-ols{transform:translate(0,12px)}
 }
 
 .garden-atmosphere{
@@ -615,7 +616,7 @@ html,body,#root{background:#06142a}
     min-height: 0;
     height: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: min-content min-content min-content minmax(0, 1fr);
+    grid-template-rows: min-content min-content min-content min-content minmax(0, 1fr);
     gap: 6px;
     overflow: hidden;
   }
@@ -984,4 +985,23 @@ html,body,#root{background:#06142a}
   font-size: clamp(10px, 1.4vw, 16px);
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+.play-content .track-runners {
+  transform: translateY(10px);
+}
+.track-runners.staging .horse-ols {
+  z-index: 1;
+  transform: translateY(15px);
+}
+.track-runners.staging .horse-arima {
+  z-index: 2;
+  transform: translateY(5px);
+}
+.track-runners.staging .horse-hybrid {
+  z-index: 3;
+  transform: translateY(-5px);
+}
+.track-runners.staging .horse-ols_garch {
+  z-index: 4;
+  transform: translateY(-15px);
 }

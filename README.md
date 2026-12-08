@@ -1,6 +1,6 @@
 # Forecasting Horserace — Econometric Scaffold
 
-This scaffold is prepared for your five Bloomberg ticker datasets. The game UI is a pixel-art concept; the backend is being organized around genuine out-of-sample forecasting.
+This scaffold uses bundled Brent, WTI, and Gold daily data for reproducible out-of-sample forecasting. The game UI is a pixel-art concept.
 
 ## Quick start
 
@@ -21,6 +21,12 @@ npm install
 npm run dev
 ```
 
+## Bundled market data
+Source CSVs from Joceline-OLS and Fran are centralized in `backend/data/raw/`:
+- Brent crude: `DCOILBRENTEU`
+- WTI crude: `DCOILWTICO`
+- Gold futures: `GC=F`
+
 ## Data contract for Bloomberg
 Use CSV columns like:
 - `date`
@@ -40,9 +46,13 @@ For the model inputs, factors must be chronologically aligned and available at t
 
 ## Reproduce
 ```bash
-python backend/reproduce.py --csv data/ticker.csv --window 500 --evaluation-size 250 --horizon 1 --scheme expanding
+python backend/reproduce.py --asset all --window 500 --evaluation-size 250 --horizon 1 --scheme both
 ```
-CSV schema: `returns, exog_1, exog_2, ...`, chronologically sorted.
+The default `both` scheme reproduces OLS and ARIMA results for all three assets using
+the source implementations' model designs, plus ARIMA-GARCH and OLS-GARCH. It writes
+rolling/expanding forecast CSVs and a JSON scorecard to `backend/models/outputs/`.
+Use `--asset wti` (or `brent` / `gold`) to run one asset. Mean forecasts/errors are
+shown in percentage points; variance forecasts are in percentage-points squared.
 
 ## Important research notes
 - No test/evaluation data may be used for specification selection.

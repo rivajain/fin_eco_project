@@ -79,7 +79,7 @@ def main():
         df = df.join(files[name].iloc[:, 0].rename(name), how="inner")
         mean_models.append(name)
 
-    # Every model must cover the same evaluation dates as ARIMA-GARCH.
+
     short = {n: f for n, f in files.items() if not garch.index.isin(f.index).all()}
     if short:
         for n, f in short.items():
@@ -89,7 +89,7 @@ def main():
             raise SystemExit("Files cover different evaluation dates: align the split, "
                              "or rerun with --allow-fewer to score the common dates only.")
 
-    # Both files must hold the same realised returns, otherwise the dates are misaligned.
+
     gap = (df["actual"] - df["actual_ols"]).abs().max()
     if not gap < 1e-8:
         raise SystemExit(f"Actual returns differ between files (max gap {gap}); check the data.")
@@ -97,7 +97,7 @@ def main():
     df["naive"] = 0.0
     y = df["actual"].to_numpy()
 
-    # ---- mean race
+
     sq = {m: (y - df[m].to_numpy()) ** 2 for m in ["naive"] + mean_models}
     mean_race = {}
     for m in ["naive"] + mean_models:
@@ -113,7 +113,7 @@ def main():
         for m2 in mean_models[i + 1:]:
             dm_pairs[f"{m1}_vs_{m2}"] = dm_test(sq[m1], sq[m2], h)
 
-    # ---- volatility race
+
     rv = y ** 2
     gv, hv = df["variance_forecast"].to_numpy(), df["naive_variance"].to_numpy()
     ql = lambda v: np.log(np.maximum(v, 1e-12)) + np.maximum(rv, 1e-12) / np.maximum(v, 1e-12)
@@ -134,7 +134,7 @@ def main():
     (OUT / f"comparison_wti_h{h}.json").write_text(json.dumps(summary, indent=2))
     plot(df, mean_models, sq, rv, gv, hv, h)
 
-    # ---- print scoreboard
+
     print(f"WTI, h={h}: {len(df)} forecasts, {summary['first_target']} to {summary['last_target']}\n")
     print("Mean race              RMSE    MAE   RMSE ratio  MAE ratio  DM p vs naive")
     for m, r in mean_race.items():

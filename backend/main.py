@@ -58,7 +58,11 @@ class EvaluationRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mean_race": ["OLS", "ARIMA", "Naive"], "volatility_race": ["GARCH"]}
+    return {
+        "status": "ok",
+        "mean_race": ["OLS", "ARIMA", "ARIMA-GARCH", "OLS-GARCH", "Naive"],
+        "volatility_race": ["ARIMA-GARCH", "OLS-GARCH", "Historical variance"],
+    }
 
 
 
@@ -68,12 +72,9 @@ def market_stats():
     try:
         import yfinance as yf
         symbols = {
-            "S&P 500": "^GSPC",
-            "NASDAQ": "^IXIC",
-            "Apple": "AAPL",
-            "Microsoft": "MSFT",
-            "Adobe": "ADBE",
-            "NVIDIA": "NVDA",
+            "Brent": "BZ=F",
+            "WTI": "CL=F",
+            "Gold": "GC=F",
         }
         raw = yf.download(list(symbols.values()), period="5d", interval="1d",
                           auto_adjust=False, progress=False, group_by="ticker",
@@ -136,7 +137,9 @@ def market_history(ticker: str, period: str = "2y", interval: str = "1d"):
         raise HTTPException(status_code=400, detail="Invalid ticker.")
     try:
         import yfinance as yf
-        df = yf.download(ticker.upper(), period=period, interval=interval,
+        provider_tickers = {"BRENT": "BZ=F", "WTI": "CL=F", "GOLD": "GC=F"}
+        provider_ticker = provider_tickers.get(ticker.upper(), ticker.upper())
+        df = yf.download(provider_ticker, period=period, interval=interval,
                          auto_adjust=True, progress=False, threads=False)
         if df.empty:
             raise ValueError("No OHLC observations returned.")
@@ -144,7 +147,7 @@ def market_history(ticker: str, period: str = "2y", interval: str = "1d"):
             df.columns = df.columns.get_level_values(0)
         df = df.dropna(subset=["Open", "High", "Low", "Close"])
         closes = df["Close"].astype(float)
-        log_returns = np.log(closes / closes.shift(1)).dropna()
+        log_returns = (100 * np.log(closes / closes.shift(1))).dropna()
         candles = []
         for dt, row in df.iterrows():
             candles.append({
@@ -153,7 +156,8 @@ def market_history(ticker: str, period: str = "2y", interval: str = "1d"):
                 "low": float(row["Low"]), "close": float(row["Close"]),
             })
         return {
-            "ticker": ticker.upper(), "period": period, "interval": interval,
+            "ticker": ticker.upper(), "provider_ticker": provider_ticker,
+            "period": period, "interval": interval,
             "provider": "Yahoo Finance via yfinance", "adjusted": True,
             "candles": candles,
             "log_returns": [{"date": dt.strftime("%Y-%m-%d"), "value": float(v)}
