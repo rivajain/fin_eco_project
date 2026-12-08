@@ -1005,3 +1005,6 @@ html,body,#root{background:#06142a}
   z-index: 4;
   transform: translateY(-15px);
 }
+.winner-horse {
+  transform: translateY(20px);
+}
