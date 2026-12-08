@@ -1,0 +1,167 @@
+{
+  "model": "ARIMA-GARCH(1,1), two-step",
+  "asset": "wti",
+  "units": "percent log returns; variance in percent^2",
+  "design": {
+    "scheme": "rolling",
+    "window": 750,
+    "eval_size": 311,
+    "horizon": 1,
+    "n_forecasts": 311,
+    "first_target": "2025-07-03",
+    "last_target": "2026-09-30"
+  },
+  "spec": {
+    "order": [
+      0,
+      0,
+      0
+    ],
+    "dist": "t",
+    "criterion": "bic",
+    "arima_grid": [
+      {
+        "order": [
+          0,
+          0,
+          0
+        ],
+        "aic": 4279.362461069729,
+        "bic": 4289.043554128306
+      },
+      {
+        "order": [
+          0,
+          0,
+          1
+        ],
+        "aic": 4279.295303379899,
+        "bic": 4293.8169429677655
+      },
+      {
+        "order": [
+          1,
+          0,
+          0
+        ],
+        "aic": 4279.482831770094,
+        "bic": 4294.00447135796
+      },
+      {
+        "order": [
+          2,
+          0,
+          1
+        ],
+        "aic": 4272.891729185471,
+        "bic": 4297.0944618319145
+      },
+      {
+        "order": [
+          1,
+          0,
+          2
+        ],
+        "aic": 4273.157667326488,
+        "bic": 4297.360399972931
+      },
+      {
+        "order": [
+          2,
+          0,
+          0
+        ],
+        "aic": 4279.2620583709995,
+        "bic": 4298.6242444881545
+      },
+      {
+        "order": [
+          0,
+          0,
+          2
+        ],
+        "aic": 4279.727589095049,
+        "bic": 4299.089775212204
+      },
+      {
+        "order": [
+          1,
+          0,
+          1
+        ],
+        "aic": 4280.8400994058575,
+        "bic": 4300.2022855230125
+      },
+      {
+        "order": [
+          2,
+          0,
+          2
+        ],
+        "aic": 4278.673381492048,
+        "bic": 4307.71666066778
+      }
+    ],
+    "dist_aic": {
+      "normal": 4176.945664111741,
+      "t": 4157.835065850537
+    }
+  },
+  "diagnostics_training_window": {
+    "adf_returns": {
+      "stat": -14.730351325877516,
+      "p_value": 2.6657206370309496e-27
+    },
+    "arima_params": {
+      "const": -0.010881759069246245,
+      "sigma2": 5.667272359080491
+    },
+    "garch_params": {
+      "omega": 0.16995396298056595,
+      "alpha[1]": 0.08954822815042285,
+      "beta[1]": 0.8830133973145822,
+      "nu": 10.105993768472604
+    },
+    "persistence_alpha_plus_beta": 0.972561625465005,
+    "ljung_box_10_arima_resid_p": 0.005196043063457034,
+    "ljung_box_10_std_resid_p": 0.4377783525976017,
+    "ljung_box_10_sq_std_resid_p": 0.63207561986888,
+    "arch_lm_5_before_garch_p": 1.3622611553636262e-13,
+    "arch_lm_5_after_garch_p": 0.5669934426774554,
+    "jarque_bera_std_resid_p": 2.057669340076972e-25,
+    "arima_aic": 4279.362461069729,
+    "garch_aic": 4157.835065850537
+  },
+  "scores": {
+    "mean_race": {
+      "RMSE": 3.3589139609505523,
+      "MAE": 2.2778529297490073,
+      "RMSE_naive": 3.356765452234333,
+      "MAE_naive": 2.2771502908623398,
+      "RMSE_ratio_vs_naive": 1.0006400532735433,
+      "MAE_ratio_vs_naive": 1.000308560611694,
+      "directional_accuracy_pct": 48.87459807073955,
+      "DM_vs_naive_squared_error": {
+        "statistic": 1.1271749138883287,
+        "p_value": 0.25966853466911965,
+        "mean_loss_difference": 0.014428695754562288,
+        "n": 311
+      }
+    },
+    "volatility_race": {
+      "variance_RMSE": 29.207052007615346,
+      "QLIKE": 3.106326542011373,
+      "variance_RMSE_hist": 30.528590790236887,
+      "QLIKE_hist": 3.768904170385362,
+      "variance_RMSE_ratio_vs_hist": 0.9567114384118847,
+      "QLIKE_minus_hist": -0.662577628373989,
+      "QLIKE_ratio_vs_hist": 0.8241988656596058,
+      "DM_vs_hist_QLIKE": {
+        "statistic": -2.999865747273312,
+        "p_value": 0.0027009862783922145,
+        "mean_loss_difference": -0.662577628373988,
+        "n": 311
+      }
+    }
+  }
+}
