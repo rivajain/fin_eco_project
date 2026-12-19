@@ -138,3 +138,108 @@ footer{color:#9db6d1;padding:20px;text-align:center;font-size:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .track-result{margin-top:12px;padding:10px 12px;border:1px solid #e1ca67;border-radius:6px;background:#102e36;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.track-result b,.track-result span{display:block}.track-result b{color:#ffe27a}.track-result span{font-size:12px;color:#d4e5e3}.table-hint{display:none;font-size:12px;color:#f1d77d}@media(max-width:760px){.table-hint{display:block}}
+
+/* Restore the project's original arcade presentation without a fixed-height overlay. */
+.intro-stage{position:relative;background:linear-gradient(90deg,#071327dd,#07132788,#071327dd),url('/pixel/reference-race-scene.png') center/cover no-repeat;min-height:100vh;min-height:100dvh;padding:clamp(16px,3vw,30px);justify-content:center}
+.arcade-landing{position:relative;width:min(780px,100%);padding:clamp(18px,4vw,44px);border:4px solid #e8c93e;border-radius:12px;background:linear-gradient(180deg,#123960f5,#071a31f7);box-shadow:0 0 0 5px #294c77,0 20px 70px #000a}
+.landing-brand{gap:clamp(6px,2vw,16px)}
+.landing-brand>span{font-size:clamp(20px,4vw,56px);flex-shrink:0}
+.landing-brand h1{font-family:var(--pixel);font-size:clamp(15px,3.8vw,33px);line-height:1.45;color:#fff;text-shadow:3px 3px #172746;margin:0}
+.landing-brand p{margin:8px 0 0;color:#ffe25a;font-weight:800;letter-spacing:1px}
+.landing-racetrack{height:clamp(120px,22vh,190px);margin:20px 0 16px;border:3px solid #4b80b4;background:linear-gradient(#5b9ae6 0%,#b7c7f2 52%,#467b45 53%,#23603b 65%,#b77948 66%,#7a432a 100%)}
+.pixel-city{position:absolute;inset:0;background-image:repeating-linear-gradient(90deg,transparent 0 28px,#203d64 29px 44px,transparent 45px 70px);opacity:.6}
+.track-lanes{position:absolute;inset:45% 0 0;display:block;background:repeating-linear-gradient(0deg,#a8663f 0 20px,#e3b178 21px 24px);border-top:4px solid #fff8}
+.landing-horse{position:absolute;width:28%;height:90%;object-fit:contain;image-rendering:pixelated;animation:landing-gallop 1.4s ease-in-out infinite alternate}
+.horse-a{left:3%;top:-8%}.horse-b{left:35%;top:-8%;animation-delay:.2s}.horse-c{right:3%;top:-8%;animation-delay:.4s}
+@keyframes landing-gallop{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.landing-actions{display:grid;gap:9px;width:min(340px,100%);margin:0 auto}
+.landing-actions button{border:2px solid #4b83b6;border-radius:6px;padding:12px 18px;background:linear-gradient(#143c66,#09213d);font-weight:900;letter-spacing:.4px;box-shadow:0 3px #020b16}
+.landing-actions .primary{background:linear-gradient(#fff35a,#ffbd18);border-color:#ffe975;color:#16213b}
+.landing-tagline{margin:18px 0 0;color:#bbd4ed;font-size:12px}
+.intro-stage>.sound-controls{margin:0;max-width:100%;align-self:center}
+.arcade-setup,.coach-tutorial{border-color:#e6c940;background:linear-gradient(180deg,#123960,#06172b);box-shadow:0 0 0 5px #294c77,0 22px 75px #000b}
+
+/* Idle screen: the original unobscured, shared pixel-art racetrack. */
+.race-track-idle{padding:0;border:2px solid #6b8eb2;background:none}
+.staging-field{position:relative;aspect-ratio:1578/768;min-width:0;background:url('/pixel/race-arena.png') center/100% 100% no-repeat;isolation:isolate}
+.staging-info{position:absolute;left:2.5%;top:5%;max-width:82%;display:grid;gap:2px;background:#0a1a31ec;border:3px solid #42658a;border-radius:4px;box-shadow:3px 3px 0 #061021;padding:clamp(5px,1vw,12px);color:#fff;font-size:clamp(10px,1.3vw,17px)}
+.staging-info b{font:700 clamp(8px,1.25vw,14px)/1.5 var(--pixel);color:#ffe278}
+.staging-info small{color:#d5e5f4;font-size:clamp(9px,1.1vw,13px)}
+.staging-runners{position:absolute;inset:50% 0 14%;pointer-events:none}
+.staging-horse{position:absolute;bottom:0;left:var(--position);width:22%;height:100%;transform:translateX(-50%);display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px}
+.staging-horse img{width:93%;height:75%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 2px #38291f)}
+.staging-horse span{font:700 clamp(7px,.9vw,12px)/1.5 var(--pixel);background:#3e4d68;border:2px solid #18243a;border-radius:3px;box-shadow:2px 2px #111;padding:3px 5px;text-align:center;max-width:100%;white-space:normal;color:#fff;overflow-wrap:anywhere}
+.staging-horse.ols span{background:#17664d;border-color:#0b392b}.staging-horse.arima span{background:#15558e;border-color:#0d3158}.staging-horse.ols_garch span{background:#51328f;border-color:#24164d}.staging-horse.hybrid span{background:#99551a;border-color:#5b310c}
+.staging-horse.chosen span{outline:2px solid #ffe65f;outline-offset:1px}
+.stage-hint{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;background:#0b2037e8;border:1px solid #6a8bad;border-radius:4px;padding:3px 8px;font-size:clamp(10px,1.25vw,14px);line-height:1.3;color:#fff}
+.race-track-active .lane-horse.galloping{animation:race-progress 2.2s cubic-bezier(.15,.55,.35,1) both}
+@keyframes race-progress{from{left:0;transform:translateX(0)}to{left:var(--progress);transform:translateX(calc(-100% * var(--travel)))}}
+.connection-status{padding:10px 12px;border:1px solid #54799b;border-radius:6px;background:#0a1c30;margin-bottom:12px;overflow-wrap:anywhere}
+.connection-status b{color:#ffe278}.connection-status p{font-size:12px;margin:4px 0 8px}
+.connection-status button{font-size:12px;min-height:36px}
+.preset-summary{display:grid;align-content:center;gap:4px;color:#e5eff9;font-size:13px;overflow-wrap:anywhere}
+.preset-summary span,.score-source{font-size:12px;color:#e3c66d}
+@media(max-width:620px){
+ .arcade-landing{padding:20px 16px}.landing-brand h1{font-size:clamp(13px,3.6vw,24px)}
+ .landing-brand>span{font-size:clamp(19px,4vw,30px)}.landing-brand p{font-size:12px}
+ .staging-info{border-width:2px;box-shadow:2px 2px #061021;left:2%;top:3%;padding:4px 6px}
+ .staging-runners{inset:47% 0 14%}
+ .staging-horse span{font-size:clamp(6px,1.1vw,9px);padding:2px 3px;line-height:1.3}
+ .staging-horse img{height:65%}
+}
+@media(max-width:390px){.landing-brand>span{display:none}.staging-info small{font-size:8px}.stage-hint{font-size:9px}.staging-horse span{font-family:ui-monospace,monospace;font-size:8px}}
+@media(max-height:700px) and (min-width:621px){.arcade-landing{padding:16px 28px}.landing-racetrack{height:clamp(98px,19vh,132px);margin:10px 0}.landing-actions{gap:6px}.landing-actions button{padding:8px 14px}.landing-tagline{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){.race-track-active .lane-horse.galloping{animation:none;transition:none}}
+
+.track-next{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.track-next label{flex:1 1 152px;min-width:0;font-size:12px}
+.track-next select{min-height:40px;padding:7px;min-width:140px}
+.track-next button{flex:0 0 auto}
+@media(max-width:620px){.track-next{width:100%}.track-next button{flex:1 1 105px}}
+@media(max-height:850px) and (min-width:621px){.intro-stage{padding:16px;gap:10px}.arcade-landing{padding:18px 28px}.landing-brand h1{font-size:clamp(20px,3.8vh,30px)}.landing-racetrack{height:clamp(105px,19vh,145px);margin:12px 0}.landing-actions{gap:6px}.landing-actions button{padding:9px 14px}.landing-tagline{margin:10px 0 0}}
+@media(max-width:420px){.staging-horse span{font-family:ui-monospace,monospace;font-size:8px}.staging-info b{font-size:7px}.landing-brand h1{font-size:clamp(11px,3.2vw,14px)}}
+
+/* Original arcade typography, with readable numerical and explanatory content. */
+.game-shell h1,.game-shell h2,.game-shell h3,.game-shell h4,
+.game-shell .left-sidebar button,.game-shell .submit-btn,.game-shell .arena-status b {
+  font-family:var(--pixel);font-weight:400;line-height:1.75;letter-spacing:0;
+}
+.game-shell h1{font-size:clamp(12px,1.8vw,22px);color:var(--gold);text-shadow:2px 2px #071323}
+.game-shell .brand h1{font-size:clamp(11px,2.1vw,22px)}
+.game-shell h2{font-size:clamp(11px,1.3vw,16px);color:#ffe16e;text-shadow:2px 2px #071323}
+.game-shell h3,.game-shell h4{font-size:clamp(9px,1.1vw,12px);color:#ffe8a0}
+.game-shell .left-sidebar button{font-size:9px;min-height:44px;line-height:1.7}
+.game-shell .left-sidebar button.active{box-shadow:0 3px 0 #846013, inset 0 0 0 2px #fff2a1}
+.game-shell .submit-btn{font-size:clamp(9px,1.2vw,13px);line-height:1.9;letter-spacing:.03em}
+.game-shell .game-panel,.game-shell .eval-results{border-radius:5px;border:2px solid #51769a;box-shadow:inset 0 0 0 2px #0a1c30,0 4px 0 #05101d}
+.game-shell .game-panel h2{padding-bottom:10px;border-bottom:1px solid #3c597c}
+.arena-status{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;gap:12px;align-items:center;padding:11px 15px;border:2px solid #587b9f;border-radius:4px;background:#0a1d32;box-shadow:0 3px 0 #040e1c}
+.arena-status div:not(.arena-progress){display:grid;gap:4px}
+.arena-status b{font-size:8px;color:#ffe16e}
+.arena-status span{color:white;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.arena-progress{height:13px;border:2px solid #526d8e;background:#041020;box-shadow:inset 0 2px #000;overflow:hidden}
+.arena-progress i{height:100%;display:block;background:repeating-linear-gradient(90deg,#ffdf65 0,#ffdf65 9px,#e6a936 9px,#e6a936 11px);transition:width .25s ease}
+.lane-horse.galloping{animation:arcade-dash 2.2s cubic-bezier(.15,.55,.35,1) both}
+.lane-horse.galloping::after{content:"";position:absolute;bottom:9px;left:-9px;width:7px;height:7px;background:#e2c491;box-shadow:-10px 5px #be9b6d,-20px 2px #e2c491;animation:arcade-dust .27s steps(2) infinite;pointer-events:none}
+@keyframes arcade-dash{from{left:0;transform:translateX(0)}to{left:var(--progress);transform:translateX(calc(-100% * var(--travel)))}}
+@keyframes arcade-dust{0%{opacity:.9;translate:0 0}100%{opacity:0;translate:-11px 4px}}
+.track-result{box-shadow:inset 0 0 0 2px #b19d4b,0 3px 0 #101b11;animation:result-appear .35s ease-out}
+@keyframes result-appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.plot-card{min-width:0;margin:0;padding:12px;border:1px solid #456b8c;border-radius:4px;background:#0a1c31}
+.plot-card figcaption{font-weight:750;color:#ffe58a;font-size:14px;line-height:1.4;margin-bottom:8px}
+.plot-card .history-chart,.plot-card .evaluation-chart{margin:8px 0;max-height:none;display:block}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:#d9e8fb}
+.chart-legend span{display:inline-flex;align-items:center;gap:5px;line-height:1.35}
+.chart-legend i{width:12px;height:3px;display:inline-block}
+.chart-note{font-size:12px;color:#b9cee5;line-height:1.45;margin:6px 0 0}
+.market-chart-grid,.forecast-plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;min-width:0;margin:12px 0}
+.history-replay-details>summary{cursor:pointer;color:#ffe16e;padding:10px;line-height:1.6;border:1px solid #496b8d;border-radius:4px}
+@media(max-width:500px){.arena-status{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:9px}.arena-status .arena-progress{grid-row:2;grid-column:1/-1}.arena-status b{font-size:7px}.arena-status span{font-size:12px}.game-shell .left-sidebar button{font-size:8px}.plot-card{padding:7px}.chart-note{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.lane-horse.galloping,.lane-horse.galloping::after,.track-result{animation:none!important}.arena-progress i{transition:none}}
+.race-scene-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+@media(min-width:1200px){
+  .race-scene-layout{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+  .race-scene-layout .market-panel{padding:10px}
+  .race-scene-layout .market-chart-grid{grid-template-columns:minmax(0,1fr);gap:7px;margin:6px 0}
+  .race-scene-layout .plot-card{padding:7px}
+}

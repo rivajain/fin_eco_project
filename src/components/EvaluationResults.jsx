@@ -1,4 +1,5 @@
 import React from "react";
+import ForecastCharts from "./ForecastCharts";
 
 const MEAN_MODELS = [
   ["OLS", "OLS"],
@@ -22,35 +23,7 @@ function EvaluationResults({ data, error, loading }) {
   const mean = data.mean_race || {};
   const volatility = data.volatility_race || {};
   const dm = data["die-bold_mariano"] || {};
-  const points = (data.forecasts || []);
-  const width = 720;
-  const height = 190;
-  const pad = 26;
-  const values = points.flatMap((row) => [
-    row.actual, row.OLS, row.ARIMA, row.ARIMA_GARCH_mean, row.OLS_GARCH_mean,
-  ]);
-  const min = Math.min(...values, 0);
-  const max = Math.max(...values, 0);
-  const span = max - min || 1;
-  const x = (index) => pad + index / Math.max(1, points.length - 1) * (width - 2 * pad);
-  const y = (value) => height - pad - (value - min) / span * (height - 2 * pad);
-  const path = (key) => points.map(
-    (row, index) => `${index === 0 ? "M" : "L"}${x(index)},${y(row[key])}`,
-  ).join(" ");
-
-  let cumulativeLossDifference = 0;
-  const cumulative = points.map((row, index) => {
-    cumulativeLossDifference += (row.actual - row.ARIMA) ** 2 - (row.actual - row.Naive) ** 2;
-    return { index, value: cumulativeLossDifference };
-  });
-  const cumulativeMin = Math.min(0, ...cumulative.map((point) => point.value));
-  const cumulativeMax = Math.max(0, ...cumulative.map((point) => point.value));
-  const cumulativeSpan = cumulativeMax - cumulativeMin || 1;
-  const cumulativeY = (value) => height - pad - (value - cumulativeMin) / cumulativeSpan * (height - 2 * pad);
-  const cumulativePath = cumulative.map(
-    (point, index) => `${index === 0 ? "M" : "L"}${x(index)},${cumulativeY(point.value)}`,
-  ).join(" ");
-
+  const volDM = data.volatility_dm || {};
   return (
     <div className="eval-results">
       <div className="eval-title-row">
@@ -67,24 +40,7 @@ function EvaluationResults({ data, error, loading }) {
           </div>
         ))}
       </div>
-      <h4>Forecasts vs actuals · Mean race</h4>
-      <svg viewBox={`0 0 ${width} ${height}`} className="evaluation-chart" role="img" aria-label="Out-of-sample actual and forecast returns in percentage points">
-        {[0.25, 0.5, 0.75].map((fraction) => (
-          <line key={fraction} x1={pad} x2={width - pad} y1={height * fraction} y2={height * fraction} stroke="#29476c" strokeDasharray="3 4" />
-        ))}
-        <path d={path("actual")} fill="none" stroke="#f5d64c" strokeWidth="2.5" />
-        <path d={path("OLS")} fill="none" stroke="#34e08b" strokeWidth="1.5" />
-        <path d={path("ARIMA")} fill="none" stroke="#54bfff" strokeWidth="1.5" />
-        <path d={path("ARIMA_GARCH_mean")} fill="none" stroke="#ffb44b" strokeWidth="1.5" />
-        <path d={path("OLS_GARCH_mean")} fill="none" stroke="#c58aff" strokeWidth="1.5" />
-      </svg>
-      <div className="eval-legend"><span>● Actual</span><span>● OLS</span><span>● ARIMA</span><span>● ARIMA+GARCH</span><span>● OLS+GARCH</span></div>
-      <h4>Cumulative loss differential · ARIMA vs zero-return benchmark</h4>
-      <p className="eval-foot">Positive values indicate higher accumulated squared error for ARIMA; the loss scale is percentage-points squared.</p>
-      <svg viewBox={`0 0 ${width} ${height}`} className="evaluation-chart" role="img" aria-label="Cumulative squared loss difference for ARIMA and zero-return benchmark">
-        <line x1={pad} x2={width - pad} y1={cumulativeY(0)} y2={cumulativeY(0)} stroke="#a7bad0" strokeDasharray="4 4" />
-        <path d={cumulativePath} fill="none" stroke="#c58aff" strokeWidth="2.5" />
-      </svg>
+      <ForecastCharts data={data}/>
       <h4>Volatility race · Risk second-moment RMSE (pp²) and QLIKE loss</h4>
       <div className="eval-score-grid">
         {["ARIMA_GARCH", "OLS_GARCH", "Historical_Variance_Naive"].map((key) => {
@@ -113,6 +69,17 @@ function EvaluationResults({ data, error, loading }) {
           </div>
         ))}
       </div>
+      <h4>Diebold–Mariano tests · QLIKE loss (volatility)</h4>
+      <div className="eval-dm-table">
+        <div><b>Comparison</b><b>DM statistic</b><b>p-value</b><b>Mean QLIKE diff.</b></div>
+        {Object.entries(volDM).map(([name,result])=><div key={name}>
+          <span>{name.replaceAll("_"," ")}</span>
+          <span>{result.statistic?.toFixed(3) ?? "—"}</span>
+          <span>{result.p_value?.toFixed(4) ?? "—"}</span>
+          <span>{result.mean_loss_difference?.toFixed(4) ?? "—"}</span>
+        </div>)}
+      </div>
+      {Object.keys(volDM).length===0&&<p className="eval-foot">This backend has not yet been updated with volatility DM tests. Deploy the current backend or use the updated saved backtests.</p>}
       <p className="eval-foot">Returns and mean forecast errors are in percentage points; variance is in pp². Squared daily return is a noisy conditional second-moment proxy; hybrid risk scores use variance + mean squared. DM p-values are approximate.</p>
     </div>
   );

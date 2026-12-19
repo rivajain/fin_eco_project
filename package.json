@@ -9,9 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "vite": "7.3.0",
+    "@fontsource/press-start-2p": "^5.3.1",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "vite": "7.3.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "5.0.4"

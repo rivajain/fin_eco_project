@@ -29,3 +29,24 @@ Optional external Yahoo-provider requests and actual Safari/Firefox/device hardw
 The `validation/` directory contains the independently generated default CLI scorecard JSON and all 250 dated forecast rows for each asset. The CLI results matched the API test metrics shown above.
 
 Final smoke test additionally checked landing/setup/tutorial at 320×568, scrolled the narrow-screen metrics table horizontally to its end, requested a genuine latest model forecast, downloaded the forecast CSV, and changed the horizon to verify that stale scores were cleared. All passed.
+
+## Vercel release validation (19 December 2026)
+
+- Re-generated all 12 published Python replays (3 assets × h=1/h=5 × rolling/expanding presets) directly from source CSVs using the same evaluator as the live API.
+- Combined numerical test suite: **19 passed**, including checks of every stored actual, origin/target horizon alignment, identical hybrid conditional means, positive GARCH variances and independent RMSE, MSE, MAE and R² calculation.
+- Vite production build: passed; original Press Start 2P font bundled locally.
+- Production build without API URL: passed Playwright smoke tests at 1920×1080, 1366×768, 1024×600, 768×1024, 390×844, 320×568. Scrolling, tables, routing, CSV, asset/preset/horizon controls, idle art, four lanes and post-race model change verified.
+- Live Python development API: healthy and browser smoke passed including freshly fitted forecasts, custom settings and latest-fit endpoint.
+- Configured but unavailable API: mocked HTTP 404 in production; explicitly marked saved historical fallback loaded successfully.
+- The provided Vercel deployment URLs are authentication-protected; no claim is made that the remote deployment has been changed or tested behind login. Deploy this source to Vercel, with a publicly reachable Python service for on-demand fitting.
+
+## Render start-command and scorecard release
+- Added Render Blueprint, explicit start.sh ASGI launcher, bounded Python dependencies and health-check instructions. The previous WSGI placeholder is not used.
+- Local HTTP check with `PORT=8108 bash backend/start.sh`: /health 200; /dataset/wti 200 with 1,246 observations; custom /race h=5 returned 20 dated targets and all three QLIKE DM tests.
+- 19 numerical tests passed with the refreshed saved volatility scores; historical forecast rows, mean predictions and their scores were not refitted or changed. Recomputed risk MSE and DM tests using the exact historical second moment as the scored baseline.
+- Final Vite production build passed. Previous viewport tests remain relevant; this release adds one responsive risk-table column and a responsive QLIKE DM section.
+- Actual remote Render service is not modified: the user must apply the dashboard start-command settings and redeploy.
+
+### Arcade restoration
+- `node tests/check_chart_markup.mjs`: passed; 12 saved backtests render four finite SVG plots each, three origin-limited market panels render their price and return plots, and all 1,257 cached gold OHLC observations satisfy price-range validation.
+- `npm run build`: successful. A fresh interactive browser smoke test was attempted, but the environment's Chromium launcher lacks its browser executable. Therefore the latest responsive visual changes are not claimed to have been browser-tested.

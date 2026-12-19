@@ -13,7 +13,9 @@ export const HORSE_IMAGES = {
  naive:"/pixel/reference-horse-naive.png",
  garch:"/pixel/reference-horse-garch.png"
 };
-export const API_BASE=(import.meta.env.VITE_API_URL||"/api").replace(/\/$/,"");
+export const CONFIGURED_API=(import.meta.env.VITE_API_URL||"").trim().replace(/\/+$/,"");
+export const API_BASE=CONFIGURED_API||"/api";
+export const DEFAULT_DATA_MODE=import.meta.env.PROD&&!CONFIGURED_API?"saved":"live";
 export const STOCKS=[["brent","Brent"],["wti","WTI"],["gold","Gold"]];
 export const TUTORIAL_STEPS = (ticker, model) => {
  const chosen = MODELS.find(m=>m.id===model) || MODELS[1];

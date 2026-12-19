@@ -1,0 +1,1 @@
+[{"id":"rolling250","window":250,"evaluation_size":250,"scheme":"rolling","arima_order":[1,0,0]},{"id":"expanding311","window":500,"evaluation_size":311,"scheme":"expanding","arima_order":[0,0,0]}]

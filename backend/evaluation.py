@@ -98,6 +98,7 @@ def _fit_at_origin(y, x, origin, window, scheme, horizon, order, distribution):
         "OLS_GARCH_mean": ols_mean, "ARIMA_GARCH_mean": ar_mean, "Naive": 0.0,
         "OLS_GARCH_variance": float(ols_var[-1]), "ARIMA_GARCH_variance": max(ar_var, EPS),
         "Historical_variance": max(float(np.var(y_train, ddof=1)), EPS),
+        "Historical_second_moment": max(float(np.mean(y_train**2)), EPS),
         "training_observations": len(y_train),
         "converged": {"ARIMA": bool(ar.mle_retvals.get("converged", True)),
                       "ARIMA_GARCH": bool(garch_ok), "OLS_GARCH": bool(ols_ok)},
@@ -128,6 +129,39 @@ def mean_metrics(actual, forecast, baseline=None):
     }
 
 
+def volatility_scores(records, returns, window, scheme, horizon):
+    """Score the conditional second moment, with per-date QLIKE DM tests.
+
+    This also attaches the actual historical second-moment benchmark used in
+    scoring so the exported forecasts can reproduce the metrics exactly.
+    """
+    y = np.asarray(returns, float)
+    rv = np.asarray([r["realized_variance_proxy"] for r in records], float)
+    for row in records:
+        origin = row["origin_index"]
+        start = origin - window if scheme == "rolling" else 0
+        row["Historical_second_moment"] = max(float(np.mean(y[start:origin]**2)), EPS)
+    estimates = {
+        "ARIMA_GARCH": np.array([r["ARIMA_GARCH_variance"] + r["ARIMA_GARCH_mean"]**2 for r in records]),
+        "OLS_GARCH": np.array([r["OLS_GARCH_variance"] + r["OLS_GARCH_mean"]**2 for r in records]),
+        "Historical_Variance_Naive": np.array([r["Historical_second_moment"] for r in records]),
+    }
+    losses = {k: np.log(np.maximum(v, EPS)) + np.maximum(rv, EPS)/np.maximum(v, EPS)
+              for k,v in estimates.items()}
+    vol = {k: {"Variance_RMSE": rmse(rv,v), "Variance_MSE": float(np.mean((rv-v)**2)),
+               "QLIKE": float(np.mean(losses[k]))} for k,v in estimates.items()}
+    base = vol["Historical_Variance_Naive"]
+    for k in ("ARIMA_GARCH", "OLS_GARCH"):
+        vol[k]["Variance_RMSE_vs_Naive_pct"] = 100 * vol[k]["Variance_RMSE"] / max(base["Variance_RMSE"], EPS)
+        vol[k]["QLIKE_difference_vs_historical"] = vol[k]["QLIKE"] - base["QLIKE"]
+    vol_dm = {
+        "OLS_GARCH_vs_Historical": dm_test(losses["OLS_GARCH"], losses["Historical_Variance_Naive"], horizon),
+        "ARIMA_GARCH_vs_Historical": dm_test(losses["ARIMA_GARCH"], losses["Historical_Variance_Naive"], horizon),
+        "OLS_GARCH_vs_ARIMA_GARCH": dm_test(losses["OLS_GARCH"], losses["ARIMA_GARCH"], horizon),
+    }
+    return vol, vol_dm
+
+
 def rolling_evaluation(returns, exog, window=250, evaluation_size=250,
                        horizon=1, scheme="rolling", arima_order=(1, 0, 0),
                        garch_distribution="t", dates=None):
@@ -152,25 +186,7 @@ def rolling_evaluation(returns, exog, window=250, evaluation_size=250,
     names = ("OLS", "ARIMA", "ARIMA_GARCH_mean", "OLS_GARCH_mean", "Naive")
     forecasts = {n: np.asarray([r[n] for r in records]) for n in names}
     mean_scores = {n: mean_metrics(actual, f) for n, f in forecasts.items()}
-    rv = actual**2
-    # Squared raw returns estimate the conditional second moment, not a centered
-    # variance. Add mean squared for hybrids; the historical benchmark uses
-    # the training second moment. Keep raw conditional variance in the records.
-    vol = {}
-    for name, var_key, mean_key in [
-        ("ARIMA_GARCH", "ARIMA_GARCH_variance", "ARIMA_GARCH_mean"),
-        ("OLS_GARCH", "OLS_GARCH_variance", "OLS_GARCH_mean"),
-        ("Historical_Variance_Naive", "Historical_variance", None),
-    ]:
-        if mean_key:
-            variance = np.asarray([r[var_key] + r[mean_key]**2 for r in records])
-        else:
-            variance = np.asarray([np.mean(y[(r["origin_index"]-window if scheme=="rolling" else 0):r["origin_index"]]**2) for r in records])
-        vol[name] = {"Variance_RMSE": rmse(rv, variance), "QLIKE": qlike(rv, variance)}
-    base = vol["Historical_Variance_Naive"]
-    for name in ("ARIMA_GARCH", "OLS_GARCH"):
-        vol[name]["Variance_RMSE_vs_Naive_pct"] = 100 * vol[name]["Variance_RMSE"] / max(base["Variance_RMSE"], EPS)
-        vol[name]["QLIKE_difference_vs_historical"] = vol[name]["QLIKE"] - base["QLIKE"]
+    vol, vol_dm = volatility_scores(records, y, window, scheme, horizon)
     losses = {n: (actual-f)**2 for n, f in forecasts.items()}
     dm = {f"{n}_vs_Naive": dm_test(losses[n], losses["Naive"], horizon) for n in names[:-1]}
     dm["OLS_vs_ARIMA"] = dm_test(losses["OLS"], losses["ARIMA"], horizon)
@@ -180,7 +196,7 @@ def rolling_evaluation(returns, exog, window=250, evaluation_size=250,
                    "arima_order":list(arima_order), "first_target_index":records[0]["target_index"],
                    "last_target_index":records[-1]["target_index"], "target":"daily log return h observations ahead",
                    "first_target_date":records[0].get("target_date"), "last_target_date":records[-1].get("target_date")},
-        "mean_race":mean_scores, "volatility_race":vol, "die-bold_mariano":dm, "forecasts":records,
+        "mean_race":mean_scores, "volatility_race":vol, "die-bold_mariano":dm, "volatility_dm": vol_dm, "forecasts":records,
         "fit_warnings": {k:sum(not r["converged"][k] for r in records) for k in records[0]["converged"]},
     }
 

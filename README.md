@@ -72,19 +72,43 @@ python backend/reproduce.py --asset all --scheme both --window 250 --evaluation-
 
 Outputs: `backend/models/outputs/race_*.csv` and JSON scorecard. The original notebooks and individual research scripts are retained for context; the official application and reproduction CLI share `backend/evaluation.py` and `backend/dataset.py`.
 
-## Deploy frontend + backend
+## Deploy to Vercel
 
-The Vite /api proxy is only for local development and preview. Deploy the Python backend separately (for example on a Python web service with backend as its root). Start it with `uvicorn main:app --host 0.0.0.0 --port $PORT`. Set `BACKEND_CORS_ORIGINS` to the exact frontend origin(s), comma separated. On the frontend host (for example Vercel), set `VITE_API_URL` to the deployed HTTPS backend base URL **before building**; use `npm run build` and output folder `dist`. Rebuild after changing the variable. Use a host that permits long-running backtest requests; larger ARIMA orders and windows can take substantially longer.
+The Vite /api proxy is only for local development and preview. The bundled vercel.json configures the Vite frontend. Import the repository in Vercel, using the repository root as the root directory, and deploy. If there is no public Python API URL, **leave VITE_API_URL unset** (remove any old incorrect value and redeploy). The deployed game defaults to saved historical mode. All model predictions and scores in this mode are real, independently computed, fixed Python outputs from the bundled data, not demo estimates. Twelve replay files cover all three assets × both horizons × two presets: rolling 250 training observations/250 forecasts/ARIMA(1,0,0); expanding 500 training observations/311 forecasts/ARIMA(0,0,0). Custom settings, newly fitted beyond-sample forecasts and optional current provider quotes require an available backend. The historical dates are shown on the scorecard; the scorecard is explicitly labelled as published instead of fitted on demand.
+
+To connect a public Python API:
+
+1. Push the full project to GitHub. On Render, create a Python web service connected to that repository, or use New → Blueprint and select the included root-level `render.yaml` (free plan). On an existing manually configured service, update the Start Command in the dashboard; committing render.yaml does not override a manual setting. Remove the invalid `gunicorn your_application.wsgi` command.
+2. Set root directory to `backend`, build command to `python -m pip install -r requirements.txt`, and start command to `bash start.sh` (or `python -m uvicorn main:app --host 0.0.0.0 --port $PORT`). The start script changes into the correct backend directory, starts one ASGI worker, and respects Render's PORT. If the root directory is blank, use build command `python -m pip install -r backend/requirements.txt` and start command `bash backend/start.sh` instead. Set health check path to `/health`; Python 3.12.8 is configured by the Blueprint.
+3. Set `BACKEND_CORS_ORIGINS` to the exact Vercel frontend origin(s), comma separated (include https:// and omit trailing slash). Optionally set OPENBLAS_NUM_THREADS and OMP_NUM_THREADS to 1.
+4. Confirm the new public HTTPS backend URL plus `/health` returns JSON with status ok and `/dataset/wti` returns JSON with actual historical observations. Use `/docs` for interactive endpoint testing. Do not use a protected deployment URL that redirects to login.
+5. In Vercel, set `VITE_API_URL` to the backend base URL **without /health or /dataset/wti** for the relevant deployment environments, then redeploy. An example file is included. This is a public URL, not a secret.
+6. Confirm Race Arena says Python API mode; run a real-data backtest. The game will fall back explicitly to saved mode if a configured deployment's dataset endpoint cannot be reached. The retry button reconnects. Larger ARIMA orders/windows and cold starts can take time; choose a host that allows the compute and request duration needed.
+
+The results page includes separate Diebold–Mariano tests for squared mean forecast errors and QLIKE volatility losses. CSV exports the historical second moment actually scored; the historical sample variance is retained as a separate field. Risk MSE is measured in pp⁴, risk RMSE in pp².
+
+Regenerate the published backtests after changing source data or model code:
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python backend/build_saved_backtests.py
+```
+
+The historical replay never silently substitutes approximate model values. The shared pixel-art track appears while idle; four animated lanes appear while calculating or racing and at the finish. After each finished race choose the next contender without losing the previous result.
 
 ## Tests
 
 ```bash
 pip install pytest httpx playwright
-python -m pytest -q -s tests/test_forecasting.py
+python -m pytest -q -s tests/test_forecasting.py tests/test_saved_backtests.py
 npm run build
 # With backend and frontend running; install Chromium via playwright and set CHROMIUM_PATH if needed
 python -m playwright install chromium
 python tests/browser_smoke.py
+# Production build without VITE_API_URL; start npm run preview in a separate terminal.
+python tests/saved_browser_smoke.py
 ```
 
 See TEST_RESULTS.md for the completed validation and the actual default scores.
+
+### Restored arcade charts
+The Race Arena again shows the selected asset's real price and daily-return charts beside the pixel racetrack on laptop/desktop screens and underneath it on smaller screens. While replaying a round, the chart is cut off at that round's forecast origin until the actual is revealed. Gold also has genuine recorded OHLC from the bundled Yahoo Finance CSV. Brent and WTI FRED spot series provide only daily levels, so candlesticks require the optional actual-futures provider API; the application does not fabricate OHLC. The race's full historical evaluation charts are expandable to avoid revealing all future race outcomes by default; the Forecast Lab and Results also show mean forecasts, cumulative squared-error differences, conditional second moments, and cumulative QLIKE differences. All scoring charts use the same dated rows as the scoreboard. The original Press Start 2P font is bundled locally and used throughout arcade headings and controls, with normal readable fonts for explanatory prose and tables.
