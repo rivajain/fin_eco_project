@@ -10,6 +10,7 @@ import SoundControls from "./components/SoundControls";
 import EvaluationResults from "./components/EvaluationResults";
 import ForecastCharts from "./components/ForecastCharts";
 import MarketCharts from "./components/MarketCharts";
+import StadiumRace, {RACE_DURATION_MS} from "./components/StadiumRace";
 import {ScoreTable, SCORE_MODELS} from "./components/ScoreTable";
 import {Chart, LogReturnChart, CandlestickChart, Icon} from "./components/VisualComponents";
 import {API_BASE,CONFIGURED_API,DEFAULT_DATA_MODE,HORSE_IMAGES,MODELS,STOCKS,TUTORIAL_STEPS} from "./utils/gameData";
@@ -70,26 +71,6 @@ function Settings({config,onChange,disabled,observations,saved}){
   </>}
  </div>;
 }
-function RaceTrack({row,loading,running,revealed,index,total,onNext,onResults,assetLabel,config,bet,onChoose}){
- const min=row?Math.min(...races.map(([k])=>Math.abs(row.actual-row[k]))):0;
- const max=row?Math.max(...races.map(([k])=>Math.abs(row.actual-row[k]))):0;
- const rows=loading||running||revealed;
- return <section className={`race-track ${rows?"race-track-active":"race-track-idle"}`} aria-label={rows?"Animated four-horse race":"Pixel-art race staging area"}>
-  {!rows?<div className="staging-field">
-   <div className="staging-info"><b>ROUND {Math.min(index+1,total)} · CURRENT RACE</b><span>{assetLabel} · h={config.horizon}</span><small>{config.scheme} window · {config.window} observations</small></div>
-   <div className="staging-runners">{races.map(([key,label,id],i)=><div className={`staging-horse ${id} ${bet===key?"chosen":""}`} key={key} style={{"--position":`${13+i*24}%`}}><span>{label}</span><img src={HORSE_IMAGES[id]} alt={`${label} horse`}/></div>)}</div>
-   <div className="stage-hint">{row?"Choose your contender, then start the race.":"Run the real-data backtest to prepare your horses."}</div>
-  </div>:<>
-  <div className="race-banner"><div><small>PIXEL TURF · HISTORICAL REPLAY</small><h2>Round {Math.min(index+1,total)} / {total}</h2></div><span>{loading?"Fitting real forecasts…":row?`Target: ${row.target_date}`:"Awaiting model forecasts"}</span></div>
-  <div className="lanes">{races.map(([key,label,id])=>{
-   const error=row?Math.abs(row.actual-row[key]):0;
-   const progress=(running||revealed)&&row?(max-min<1e-10?100:100-65*(error-min)/(max-min)):0;
-   return <div key={id} className={`lane ${id}`}><b>{label}</b><div className="lane-road"><div className="finish-marker"/><div className={`lane-horse ${running?"galloping":""}`} style={{"--progress":`${progress}%`,"--travel":progress/100}}><img src={HORSE_IMAGES[id]} alt={`${label} horse`}/></div></div></div>;
-  })}</div>
-  {revealed&&row&&<div className="track-result" role="status"><div><b>🏆 {getWinners(row).map(([,name])=>name).join(" / ")}</b><span>Actual: {f(row.actual)}% · Best error: {f(Math.abs(row.actual-row[getWinners(row)[0][0]]))} pp</span></div><div className="track-next">{index+1<total&&<label>Next contender<select aria-label="Next contender" value={bet} onChange={e=>onChoose(e.target.value)}>{races.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}<button onClick={index+1<total?onNext:onResults}>{index+1<total?"Next round →":"Results →"}</button></div></div>}
-  </>}
- </section>;
-}
 function ForecastTable({row,revealed}){
  return <section className="game-panel"><h2>Current model predictions</h2><p>{row?`Forecast issued after ${row.origin_date}; target ${row.target_date}.`:"Forecasts appear after the real-data backtest."}</p>
   {races.map(([key,label,id])=><div className="forecast-row" key={key}><img src={HORSE_IMAGES[id]} alt=""/><span>{label}{key.includes("GARCH")&&<small> Risk: {f(Math.sqrt(row?.[id==="hybrid"?"ARIMA_GARCH_variance":"OLS_GARCH_variance"]),3)} pp volatility</small>}</span><b>{f(row?.[key])} {row?"%":""}</b></div>)}
@@ -135,7 +116,7 @@ function App(){
   const manual=guess.trim()!==""&&Number.isFinite(Number(guess))?Number(guess):null;
   setRunning(true);requestAnimationFrame(()=>document.querySelector(".race-track")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"}));startSound();hoofbeats();
   const result={asset:config.asset,horizon:config.horizon,round:index+1,date:row.target_date,actual:row.actual,winner:winners.map(([,name])=>name).join(" / "),guess:manual,error:manual===null?null:Math.abs(manual-row.actual),betWon:winners.some(([key])=>key===bet),stake:amount};
-  timer.current=setTimeout(()=>{setRunning(false);setRevealed(true);setLog(l=>[result,...l]);setCredits(c=>c+(result.betWon?amount:-amount));winnerFanfare();},window.matchMedia("(prefers-reduced-motion: reduce)").matches?100:2400);
+  timer.current=setTimeout(()=>{setRunning(false);setRevealed(true);setLog(l=>[result,...l]);setCredits(c=>c+(result.betWon?amount:-amount));winnerFanfare();},window.matchMedia("(prefers-reduced-motion: reduce)").matches?100:RACE_DURATION_MS+80);
  };
  const next=()=>{if(index+1>=maxRounds)return;setIndex(i=>i+1);setRevealed(false);setGuess("");};
  const reset=()=>{clearTimeout(timer.current);pending.current?.abort();latestPending.current?.abort();setLoading(false);setRunning(false);setData(null);setLatest(null);setLatestStatus("");setError("");setRevealed(false);setIndex(0);setLog([]);setCredits(1250);setPage("play");setIntro("landing");setStep(1);stopMusic();};
@@ -149,18 +130,16 @@ function App(){
  if(intro==="learn")return <LearnMore onClose={()=>setIntro("landing")}/>;
  if(intro==="tutorial")return <CoachTutorial step={step} steps={TUTORIAL_STEPS(assetLabel,selected)} onBack={()=>setStep(s=>Math.max(1,s-1))} onNext={()=>step===8?begin():setStep(s=>s+1)} onSkip={begin}/>;
  return <div className="game-shell">
-  <header className="topbar"><div className="brand"><img src="/pixel/reference-logo.png" alt=""/><div><h1>THE FORECASTING HORSERACE</h1><span>Econometric models in action</span></div></div><div className="header-status"><b>{assetLabel} · h={config.horizon}</b><span>{credits.toLocaleString()} game credits</span></div></header>
+  <header className="topbar"><div className="brand"><img src="/pixel/reference-logo.png" alt=""/><div><h1>THE FORECASTING HORSERACE</h1><span>Econometric models in action</span></div></div><div className="header-status"><b>Round {Math.min(index+1,maxRounds)} / {maxRounds} {assetLabel}</b><span>{credits.toLocaleString()} game credits</span></div></header>
   <div className="app-content">
    <nav className="left-sidebar" aria-label="Main navigation"><span className="sidebar-brand">PIXEL TURF</span>{nav.map(([id,label,icon])=><button key={id} className={page===id?"active":""} aria-current={page===id?"page":undefined} onClick={()=>go(id)}><Icon type={icon}/>{label}</button>)}<button onClick={reset}>↻ Reset game</button></nav>
    <main className="main-content">
     {page==="play"&&<>
-     <div className="arena-status"><div><b>RACE PROGRESS</b><span>{Math.min(index+(revealed?1:0),maxRounds)} / {maxRounds} completed</span></div><div className="arena-progress" role="progressbar" aria-label="Race progress" aria-valuemin={0} aria-valuemax={maxRounds} aria-valuenow={Math.min(index+(revealed?1:0),maxRounds)}><i style={{width:`${(index+(revealed?1:0))/maxRounds*100}%`}}/></div><div><b>GAME CREDITS</b><span>{credits.toLocaleString()}</span></div></div>
-     <div className="race-scene-layout"><RaceTrack row={row} loading={loading} assetLabel={assetLabel} config={config} bet={bet} onChoose={chooseBet} running={running} revealed={revealed} index={index} total={maxRounds} onNext={next} onResults={()=>go("results")}/><MarketCharts dataset={dataset?.asset===config.asset?dataset:null} assetLabel={assetLabel} through={row?(revealed?row.target_date:row.origin_date):undefined} compact error={datasetError}/></div>
-     <div className="arena-grid">
-      <section className="game-panel"><h2>Race settings</h2>{settings}</section>
-      <ForecastTable row={row} revealed={revealed}/>
-     </div>
-     <section className="game-panel race-actions"><h2>Race the forecasts</h2>
+     <div className="stadium-board">
+      <div className="stadium-main">
+       <StadiumRace row={row} loading={loading} assetLabel={assetLabel} config={config} bet={bet} onChoose={chooseBet} running={running} revealed={revealed} index={index} total={maxRounds} onNext={next} onResults={()=>go("results")}/>
+       <div className="arena-grid stadium-controls">
+     <section className="game-panel race-actions"><h2>Choose your contender</h2>
       <p>{row?"Choose your contender and optionally make your own prediction. The actual recorded return is revealed at the finish.":"Run a backtest first to replay genuine out-of-sample forecasts."}</p>
       <div className="settings-grid">
        <label>Your optional forecast (%)<input type="number" step=".01" value={guess} onChange={e=>setGuess(e.target.value)} disabled={running||revealed}/></label>
@@ -168,9 +147,23 @@ function App(){
        <label>Game credits to stake<input type="number" min="0" max={credits} step="1" value={Math.min(stake,credits)} onChange={e=>setStake(Math.max(0,Math.min(credits,Number(e.target.value)||0)))} disabled={running||revealed}/></label>
       </div>
       <small>Optional fictional game credits only. Tied winners all qualify; a winning selection gains the stake, a loss deducts it.</small>
-      {!revealed?<button className="submit-btn" disabled={!row||running||loading} onClick={launch}>{running?"Horses racing…":"START FOUR-HORSE RACE ▶"}</button>:<div className="actual-box" role="status"><h3>🏆 {winners.map(([,n])=>n).join(" / ")} {winners.length>1?"tie":"wins"}</h3><p>Actual daily return: {f(row.actual)}% · Best absolute error: {f(Math.abs(row.actual-row[winners[0][0]]))} pp</p><p>{log[0]?.error!==null? `Your absolute error: ${f(log[0]?.error)} pp. `:""}{log[0]?.betWon?"Your chosen contender won.":"Your chosen contender did not win."}</p>{index+1<maxRounds?<button className="submit-btn" onClick={next}>Next held-out round →</button>:<button className="submit-btn" onClick={()=>go("results")}>View results →</button>}</div>}
+      {!revealed?<button className="submit-btn" disabled={running||loading||(!row&&!enough)} onClick={row?launch:runBacktest}>{running?"Horses racing…":loading?"Fitting real forecasts…":row?"START FOUR-HORSE RACE ▶":"Run real-data backtest"}</button>:<div className="actual-box" role="status"><h3>🏆 {winners.map(([,n])=>n).join(" / ")} {winners.length>1?"tie":"wins"}</h3><p>Actual daily return: {f(row.actual)}% · Best absolute error: {f(Math.abs(row.actual-row[winners[0][0]]))} pp</p><p>{log[0]?.error!==null? `Your absolute error: ${f(log[0]?.error)} pp. `:""}{log[0]?.betWon?"Your chosen contender won.":"Your chosen contender did not win."}</p>{index+1<maxRounds?<button className="submit-btn" onClick={next}>Next held-out round →</button>:<button className="submit-btn" onClick={()=>go("results")}>View results →</button>}</div>}
      </section>
-          <ScoreTable data={data}/>{data&&<div className="action-row"><button onClick={()=>downloadCSV(data)}>Download all forecast rows (CSV)</button><button onClick={()=>go("results")}>Full statistical results →</button></div>}
+        <ForecastTable row={row} revealed={revealed}/>
+       </div>
+       <section className="game-panel"><h2>Race settings</h2>{settings}</section>
+      </div>
+      <aside className="stadium-rail" aria-label="Race dashboard">
+       <section className="game-panel rail-panel"><h2>Backtest · {assetLabel}</h2>{data?<><p>{data.design.evaluation_size} held-out forecasts · h={data.design.horizon}</p><small>{data.execution_source==="saved"?"Genuine saved Python backtest":"Python API fitted on request"}</small></>:<p>Run a real-data backtest for model scores.</p>}</section>
+       <section className="game-panel rail-panel"><h2>🏆 Leaderboard</h2><p className="chart-note">Played-round wins (ties count for each winner)</p>
+        <div className="stadium-rank-list">{races.map(([key,name,id])=>({key,name,id,wins:log.filter(r=>r.winner.split(" / ").includes(name)).length})).sort((a,b)=>b.wins-a.wins).map((r,i)=><div key={r.key}><span>{i+1}</span><img src={HORSE_IMAGES[r.id]} alt=""/><b>{r.name}</b><strong>{r.wins}</strong></div>)}</div>
+       </section>
+       <section className="game-panel rail-panel"><h2>⚑ Your progress</h2><div className="arena-progress" role="progressbar" aria-label="Race progress" aria-valuemin={0} aria-valuemax={maxRounds} aria-valuenow={Math.min(index+(revealed?1:0),maxRounds)}><i style={{width:`${(index+(revealed?1:0))/maxRounds*100}%`}}/></div><div className="rail-progress"><b>{Math.min(index+(revealed?1:0),maxRounds)} / {maxRounds}</b><span>{credits.toLocaleString()} credits</span></div></section>
+       <section className="game-panel rail-panel"><h2>Recent results</h2>{log.length?<ul className="rail-results">{log.slice(0,3).map((r,i)=><li key={i}><small>{labelOf(r.asset)} · Round {r.round} · {r.date}</small><b>{r.winner}</b></li>)}</ul>:<p>No completed races yet.</p>}</section>
+       <MarketCharts dataset={dataset?.asset===config.asset?dataset:null} assetLabel={assetLabel} through={row?(revealed?row.target_date:row.origin_date):undefined} compact error={datasetError}/>
+      </aside>
+     </div>
+     <ScoreTable data={data}/>{data&&<div className="action-row"><button onClick={()=>downloadCSV(data)}>Download all forecast rows (CSV)</button><button onClick={()=>go("results")}>Full statistical results →</button></div>}
      {data&&<section className="game-panel"><h2>Forecast and risk charts</h2><details className="history-replay-details"><summary>Show full historical evaluation (includes held-out outcomes)</summary><ForecastCharts data={data}/></details></section>}
      <section className="game-panel"><h2>Meet the four horses</h2><div className="model-grid">{MODELS.map(m=><article className="model-card" key={m.id}><img src={HORSE_IMAGES[m.id]} alt=""/><h3>{m.name}</h3><p>{m.explain}</p><button onClick={()=>{chooseModel(m.id);go("learn")}}>Model details</button></article>)}</div></section>
     </>}

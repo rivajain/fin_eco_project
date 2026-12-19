@@ -50,3 +50,9 @@ Final smoke test additionally checked landing/setup/tutorial at 320×568, scroll
 ### Arcade restoration
 - `node tests/check_chart_markup.mjs`: passed; 12 saved backtests render four finite SVG plots each, three origin-limited market panels render their price and return plots, and all 1,257 cached gold OHLC observations satisfy price-range validation.
 - `npm run build`: successful. A fresh interactive browser smoke test was attempted, but the environment's Chromium launcher lacks its browser executable. Therefore the latest responsive visual changes are not claimed to have been browser-tested.
+
+### Outdoor stadium frontend
+- `node tests/check_stadium.mjs`: validates real backtest finish positions and ties for every saved forecast; verifies all four two-pose sprites and original stadium artwork in ready, running and finished component markup.
+- `node tests/check_chart_markup.mjs`: passed for all twelve real backtests.
+- `npm run build`: successful; original stadium PNG verified byte-identical to the production bundle's hashed image; all alternate stride images present.
+- The environment does not contain a working Chromium executable; actual browser animation timing/visual layout still needs a browser check, so the component and build checks are not a claim of browser verification.
