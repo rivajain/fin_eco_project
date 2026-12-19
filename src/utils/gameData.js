@@ -1,6 +1,6 @@
 export const MODELS = [
  {id:"ols",name:"Linear Racer · OLS",color:"#34e08b",label:"LINEAR RACER",subtitle:"Market-linked linear model",eq:"r_asset,t+h = α + β₁r_asset,t + β₂X_t + ε_t",explain:"OLS estimates how the asset's return relates to its own lagged return and external variables available at the forecast origin: USD, volatility, yields, Brent-WTI spread, and Gold.",game:"OLS forecasts use lagged predictors from the Joceline model and are scored against held-out returns."},
- {id:"arima",name:"Momentum Racer · ARIMA",color:"#54bfff",label:"MOMENTUM RACER",subtitle:"Own-history time-series model",eq:"ARIMA(p,d,q)",explain:"ARIMA uses the asset's own past returns and past forecast errors. It captures linear serial patterns without external factors. Model order should be selected on training data only.",game:"The blue horse is the asset-history-only forecast. Its one-step mean forecast is scored against the realized return."},
+ {id:"arima",name:"Momentum Racer · ARIMA",color:"#54bfff",label:"MOMENTUM RACER",subtitle:"Own-history time-series model",eq:"ARIMA(p,d,q)",explain:"ARIMA uses the asset's own past returns and past forecast errors. It captures linear serial patterns without external factors. Model order should be selected on training data only.",game:"The blue horse is the asset-history-only forecast. Its horizon-specific mean forecast is scored against the realized return."},
  {id:"hybrid",name:"Hybrid Racer · ARIMA + GARCH",color:"#ffb44b",label:"HYBRID RISK RACER",subtitle:"Mean forecast plus volatility envelope",eq:"Mean: ARIMA · Variance: GARCH(1,1)",explain:"ARIMA supplies the direction/conditional mean forecast; GARCH models conditional variance and volatility clustering. It produces a risk envelope around the mean—not a guaranteed direction.",game:"The hybrid horse uses the ARIMA mean forecast and a GARCH variance fitted to ARIMA residuals. Evaluate volatility separately using a loss such as QLIKE."},
  {id:"ols_garch",name:"Linear Risk Racer · OLS + GARCH",color:"#d5a5ff",label:"LINEAR + GARCH",subtitle:"OLS mean with GARCH volatility",eq:"Mean: OLS · Variance: GARCH(1,1)",explain:"OLS forecasts the conditional mean while GARCH models changing conditional variance. This combines an explainable linear mean with a volatility estimate; the variance is risk, not a directional forecast.",game:"This runner uses the OLS mean forecast and a separate GARCH variance fitted to OLS residuals. Mean accuracy and volatility accuracy should be reported separately."}
 ];
@@ -13,7 +13,7 @@ export const HORSE_IMAGES = {
  naive:"/pixel/reference-horse-naive.png",
  garch:"/pixel/reference-horse-garch.png"
 };
-export const API_BASE=import.meta.env.VITE_API_URL||"http://localhost:8000";
+export const API_BASE=(import.meta.env.VITE_API_URL||"/api").replace(/\/$/,"");
 export const STOCKS=[["brent","Brent"],["wti","WTI"],["gold","Gold"]];
 export const TUTORIAL_STEPS = (ticker, model) => {
  const chosen = MODELS.find(m=>m.id===model) || MODELS[1];
@@ -25,6 +25,6 @@ export const TUTORIAL_STEPS = (ticker, model) => {
   {screen:5,title:`Model Explainer: ${chosen.name}`,text:`${chosen.subtitle}. ${chosen.explain} This is the model you chose to learn about first; the other contenders will still race.`},
   {screen:6,title:"The Race: Out-of-Sample Forecasts",text:"At every forecast origin, each model only sees information available up to that point. The naive zero-return benchmark runs alongside the models. No future data is allowed."},
   {screen:7,title:"Round Result: Forecast vs Actual",text:"After each forecast, compare the predicted return with the realized return. The absolute error is shown, but the overall winner is decided from the full out-of-sample evaluation—not a single round."},
-  {screen:8,title:"Final Results: Metrics & Tests",text:"Review RMSE and MAE for mean forecasts, Variance RMSE and QLIKE for volatility forecasts, benchmark loss ratios, Diebold–Mariano tests, forecasts versus actuals, and cumulative loss differentials."}
+  {screen:8,title:"Final Results: Metrics & Tests",text:"Review RMSE, MSE, MAE and R² for mean forecasts, Variance RMSE and QLIKE for volatility forecasts, benchmark loss ratios, Diebold–Mariano tests, forecasts versus actuals, and cumulative loss differentials."}
  ];
 };

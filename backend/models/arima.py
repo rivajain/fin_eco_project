@@ -56,21 +56,17 @@ def fit_arma(returns: np.ndarray, p: int, q: int):
         return ARIMA(np.asarray(returns, dtype=float), order=(p, 0, q), trend="c").fit()
 
 
-def fit_forecast(
-    returns: np.ndarray,
-    order: tuple[int, int, int] = (1, 0, 1),
-    horizon: int = 1,
-) -> tuple[float, np.ndarray]:
-    """Fit the API-configured ARIMA(p,d,q) and return forecast and residuals."""
+def fit_model(returns, order):
+    """Fit the specified return model by maximum likelihood."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fitted = ARIMA(
-            np.asarray(returns, dtype=float),
-            order=tuple(order),
-            trend="c" if tuple(order)[1] == 0 else "n",
-        ).fit()
-    values = np.asarray(fitted.forecast(steps=horizon), dtype=float)
-    return float(values[horizon - 1]), np.asarray(fitted.resid, dtype=float)
+        return ARIMA(np.asarray(returns, dtype=float), order=tuple(order),
+                     trend="c" if order[1] == 0 else "n").fit(method_kwargs={"maxiter": 100})
+
+
+def fit_forecast(returns, order=(1, 0, 0), horizon=1):
+    fitted = fit_model(returns, order)
+    return float(np.asarray(fitted.forecast(steps=horizon))[-1]), np.asarray(fitted.resid, dtype=float)
 
 
 def order_grid(

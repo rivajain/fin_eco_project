@@ -1,10 +1,9 @@
 # Architecture
 
-- `src/`: React/Vite presentation layer.
-- `backend/main.py`: FastAPI endpoint layer.
-- `backend/evaluation.py`: independent modeling and evaluation routines.
-- `backend/data/load_bloomberg.py`: ingestion and validation of Bloomberg CSV files.
-- `backend/reproduce.py`: standalone reproducibility entry point.
-- `design/`: reference storyboard.
-
-The frontend should call the API and render returned metrics/forecasts. Do not calculate separate client-side metrics that can disagree with the backend. The final submission should include one source of truth for model fitting and evaluation.
+- `backend/dataset.py`: immutable historical source CSV loader, target-calendar alignment and real explanatory factors.
+- `backend/evaluation.py`: single canonical rolling/expanding out-of-sample scoring implementation and next forecast fitting.
+- `backend/models/`: OLS least squares, statsmodels ARIMA and arch GARCH fits; original individual research/diagnostic scripts remain available.
+- `backend/main.py`: validated FastAPI endpoints. /dataset/{asset}, /race and /latest power the React application; /race caches completed settings-specific results. Optional /market-history and /market-stats are separate provider requests.
+- `backend/reproduce.py`: same official data and model pipeline as the API, exporting audit-ready CSV and JSON files.
+- `src/`: responsive React application. Model forecasts and metrics are rendered from the API only; race animation uses per-target absolute forecast errors. Source data, forecast date and realized target are explicit. CSS uses page-level vertical scrolling and local table overflow.
+- `tests/`: numerical alignment, metric recomputation, model behavior and real browser smoke checks.

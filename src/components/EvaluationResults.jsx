@@ -22,7 +22,7 @@ function EvaluationResults({ data, error, loading }) {
   const mean = data.mean_race || {};
   const volatility = data.volatility_race || {};
   const dm = data["die-bold_mariano"] || {};
-  const points = (data.forecasts || []).slice(-250);
+  const points = (data.forecasts || []);
   const width = 720;
   const height = 190;
   const pad = 26;
@@ -62,7 +62,7 @@ function EvaluationResults({ data, error, loading }) {
           <div className={`eval-score-card ${key === "Naive" ? "benchmark" : ""}`} key={key}>
             <b>{label}</b>
             <span>RMSE {mean[key]?.RMSE?.toFixed(3) ?? "—"} pp</span>
-            <span>MAE {mean[key]?.MAE?.toFixed(3) ?? "—"} pp</span>
+            <span>MAE {mean[key]?.MAE?.toFixed(3) ?? "—"} pp</span><span>MSE {mean[key]?.MSE?.toFixed(4) ?? "—"} pp²</span><span>R² {mean[key]?.R2?.toFixed(4) ?? "—"}</span>
             <small>RMSE vs zero: {mean[key]?.RMSE_vs_Naive_pct?.toFixed(1) ?? "—"}%</small>
           </div>
         ))}
@@ -85,7 +85,7 @@ function EvaluationResults({ data, error, loading }) {
         <line x1={pad} x2={width - pad} y1={cumulativeY(0)} y2={cumulativeY(0)} stroke="#a7bad0" strokeDasharray="4 4" />
         <path d={cumulativePath} fill="none" stroke="#c58aff" strokeWidth="2.5" />
       </svg>
-      <h4>Volatility race · Variance RMSE (pp²) and QLIKE loss</h4>
+      <h4>Volatility race · Risk second-moment RMSE (pp²) and QLIKE loss</h4>
       <div className="eval-score-grid">
         {["ARIMA_GARCH", "OLS_GARCH", "Historical_Variance_Naive"].map((key) => {
           const score = volatility[key] || {};
@@ -113,7 +113,7 @@ function EvaluationResults({ data, error, loading }) {
           </div>
         ))}
       </div>
-      <p className="eval-foot">Returns and mean forecast errors are in percentage points; variance is in pp². Daily squared return is a noisy realized-variance proxy. DM p-values are approximate.</p>
+      <p className="eval-foot">Returns and mean forecast errors are in percentage points; variance is in pp². Squared daily return is a noisy conditional second-moment proxy; hybrid risk scores use variance + mean squared. DM p-values are approximate.</p>
     </div>
   );
 }

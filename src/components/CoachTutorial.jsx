@@ -37,6 +37,6 @@ export default function CoachTutorial({step,steps,onNext,onBack,onSkip,ticker,mo
    <div className="coach-speech"><span className="coach-speech-name">COACH PIXEL</span><h2>{current.title}</h2><p key={step} aria-label={current.text}>{visibleText}<span className="typing-cursor" aria-hidden="true">▌</span></p></div>
   </div>
   <div className="tutorial-dots">{steps.map((s,i)=><i key={i} className={i<step?"active":""}/>)}</div>
-  <button className="text-skip" onClick={onSkip}>Skip tutorial</button>
+  <div className="tutorial-buttons"><button onClick={onBack} disabled={step===1}>← Back</button><button onClick={onSkip}>Skip tutorial</button><button className="gold" onClick={step===steps.length?onSkip:onNext}>{step===steps.length?"Start game":"Next →"}</button></div>
  </section></div>
 }

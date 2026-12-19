@@ -1,23 +1,17 @@
 """Rolling/expanding out-of-sample forecasting toolkit.
 
 Returns use percentage-point units (for example, 1.0 means a 1% return).
-Exogenous variables must be aligned so x[t] is known before forecasting y[t].
+Exogenous row x[t] describes information at observation t, used only for later targets.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from models.arima import fit_forecast as arima_fit_forecast
-from models.garch_ols import fit_forecast as ols_garch_fit_forecast
+from models.arima import fit_model
+from models.garch import forecast_variance
 from models.ols import fit_forecast as ols_fit_forecast
 
 EPS = 1e-12
-
-
-def _arima_garch_forecast(returns, order, distribution, horizon):
-
-    from models.garch_arima import forecast_one
-    return forecast_one(returns, order, distribution, horizon)
 
 
 def rmse(actual, forecast):
@@ -50,7 +44,9 @@ def dm_test(loss_a, loss_b, horizon=1):
     for k in range(1, lag + 1):
         gamma = float(np.dot(centered[k:], centered[:-k]) / n)
         long_run += 2 * (1 - k / (lag + 1)) * gamma
-    variance = max(long_run / n, EPS)
+    if long_run <= EPS:
+        return {"statistic": None, "p_value": None, "mean_loss_difference": mean, "n": n}
+    variance = long_run / n
     statistic = mean / np.sqrt(variance)
     from math import erf, sqrt
     p_value = 2 * (1 - (0.5 * (1 + erf(abs(statistic) / sqrt(2)))))
@@ -62,180 +58,137 @@ def dm_test(loss_a, loss_b, horizon=1):
     }
 
 
-def rolling_evaluation(returns, exog, window=500, evaluation_size=250,
-                       horizon=1, scheme="expanding", arima_order=(1, 0, 1),
-                       garch_distribution="t"):
-    """Evaluate five mean forecasts and two GARCH variance forecasts OOS."""
-    y = np.asarray(returns, float)
-    x = np.asarray(exog, float)
+def _validate(returns, exog, window, horizon, scheme, order):
+    y, x = np.asarray(returns, float), np.asarray(exog, float)
     if y.ndim != 1 or x.ndim != 2 or len(y) != len(x) or x.shape[1] < 2:
-        raise ValueError("returns must be 1D; exog must align and contain >=2 columns.")
+        raise ValueError("Returns and at least two explanatory columns must align.")
     if not np.isfinite(y).all() or not np.isfinite(x).all():
-        raise ValueError("Inputs contain NaN/inf. Resolve missing data before modeling.")
-    if scheme not in {"rolling", "expanding"}:
-        raise ValueError("scheme must be rolling or expanding.")
-    if window < 60 or window >= len(y):
-        raise ValueError("window must be >=60 and less than sample length.")
-    if horizon < 1 or horizon >= len(y):
-        raise ValueError("horizon must be positive and shorter than the sample.")
+        raise ValueError("Inputs must be finite.")
+    if scheme not in ("rolling", "expanding") or not 1 <= horizon <= 5:
+        raise ValueError("Invalid scheme or horizon.")
+    if window < 60 or len(y) < window or window - horizon <= x.shape[1] + 1:
+        raise ValueError("Not enough training observations.")
+    if len(order) != 3 or order[1] != 0 or not all(0 <= v <= 3 for v in order):
+        raise ValueError("Use ARIMA(p,0,q) with p and q from 0 to 3 for return data.")
+    return y, x
 
-    eval_size = int(evaluation_size)
-    if eval_size < 1:
-        raise ValueError("evaluation_size must be positive.")
-    first_origin = max(window, len(y) - eval_size)
+
+def _fit_at_origin(y, x, origin, window, scheme, horizon, order, distribution):
+    """Origin is the first unseen observation; x[origin-1] is the last known row.
+
+    Direct OLS uses pairs (X[t-h], y[t]) with t strictly before origin.
+    Hybrids use the SAME fitted mean, not a second fit or a variance as a return.
+    """
+    start = origin - window if scheme == "rolling" else 0
+    y_train = y[start:origin]
+    x_train = x[start:origin]
+    ols_mean, ols_resid = ols_fit_forecast(y_train[horizon:], x_train[:-horizon], x_train[-1])
+    ar = fit_model(y_train, order)
+    ar_mean = float(np.asarray(ar.forecast(steps=horizon))[-1])
+    # ARMA forecast-error variance includes future innovations propagated through
+    # the mean model's impulse response, not merely the last innovation variance.
+    innovation_var, garch_ok = forecast_variance(
+        np.asarray(ar.resid)[max(1, int(ar.loglikelihood_burn)):], horizon,
+        distribution, full=True)
+    psi = np.asarray(ar.impulse_responses(steps=horizon - 1), dtype=float)
+    ar_var = float(np.dot(psi[:horizon] ** 2, innovation_var[::-1]))
+    ols_var, ols_ok = forecast_variance(ols_resid, horizon, distribution, full=True)
+    row = {
+        "OLS": ols_mean, "ARIMA": ar_mean,
+        "OLS_GARCH_mean": ols_mean, "ARIMA_GARCH_mean": ar_mean, "Naive": 0.0,
+        "OLS_GARCH_variance": float(ols_var[-1]), "ARIMA_GARCH_variance": max(ar_var, EPS),
+        "Historical_variance": max(float(np.var(y_train, ddof=1)), EPS),
+        "training_observations": len(y_train),
+        "converged": {"ARIMA": bool(ar.mle_retvals.get("converged", True)),
+                      "ARIMA_GARCH": bool(garch_ok), "OLS_GARCH": bool(ols_ok)},
+    }
+    if not all(np.isfinite(v) for v in row.values() if isinstance(v, (float, int))):
+        raise ValueError("A model produced a non-finite estimate.")
+    return row
+
+
+def mean_metrics(actual, forecast, baseline=None):
+    a, f = np.asarray(actual, float), np.asarray(forecast, float)
+    losses = (a-f)**2
+    mse = float(losses.mean())
+    tss = float(np.sum((a-a.mean())**2))
+    b = np.zeros_like(a) if baseline is None else np.asarray(baseline, float)
+    b_mse = float(np.mean((a-b)**2))
+    b_mae = mae(a,b)
+    return {
+        "RMSE": float(np.sqrt(mse)), "MSE": mse, "MAE": mae(a,f),
+        "R2": 1 - float(losses.sum()) / tss if tss > EPS else None,
+        "R2_vs_Naive": 1 - mse / b_mse if b_mse > EPS else None,
+        "RMSE_loss_ratio_vs_Naive": float(np.sqrt(mse/b_mse)) if b_mse > EPS else None,
+        "RMSE_vs_Naive_pct": float(100*np.sqrt(mse/b_mse)) if b_mse > EPS else None,
+        "MAE_loss_ratio_vs_Naive": mae(a,f)/b_mae if b_mae > EPS else None,
+        "MAE_vs_Naive_pct": 100*mae(a,f)/b_mae if b_mae > EPS else None,
+        "directional_accuracy_pct": float(100*np.mean(np.sign(a)==np.sign(f))),
+        "cumulative_squared_loss": float(losses.sum()),
+    }
+
+
+def rolling_evaluation(returns, exog, window=250, evaluation_size=250,
+                       horizon=1, scheme="rolling", arima_order=(1, 0, 0),
+                       garch_distribution="t", dates=None):
+    y, x = _validate(returns, exog, window, horizon, scheme, arima_order)
+    first_origin = len(y) - int(evaluation_size) - horizon + 1
+    if evaluation_size < 20 or first_origin < window:
+        raise ValueError(f"Need at least {window + evaluation_size + horizon - 1} aligned observations for these settings; received {len(y)}.")
+    if dates is not None and len(dates) != len(y):
+        raise ValueError("Dates must align to returns.")
     records = []
     for origin in range(first_origin, len(y) - horizon + 1):
-        start = max(0, origin - window) if scheme == "rolling" else 0
-        train_y = y[start:origin]
-        train_x = x[start:origin]
         target = origin + horizon - 1
-        next_x = x[origin]
-
-        ols_mean, ols_resid = ols_fit_forecast(train_y, train_x, next_x)
-        arima_mean, arima_resid = arima_fit_forecast(train_y, arima_order, horizon)
-        arima_garch_mean, arima_garch_var = _arima_garch_forecast(
-            train_y, arima_order, garch_distribution, horizon
-        )
-        ols_garch_mean, ols_garch_var = ols_garch_fit_forecast(
-            train_y, train_x, next_x, horizon, garch_distribution
-        )
-
+        row = _fit_at_origin(y, x, origin, window, scheme, horizon, arima_order, garch_distribution)
         actual = float(y[target])
-        records.append({
-            "origin_index": int(origin),
-            "target_index": int(target),
-            "actual": actual,
-            "OLS": ols_mean,
-            "ARIMA": arima_mean,
-            "ARIMA_GARCH_mean": arima_garch_mean,
-            "OLS_GARCH_mean": ols_garch_mean,
-            "Naive": 0.0,
-            "ARIMA_GARCH_variance": arima_garch_var,
-            "OLS_GARCH_variance": ols_garch_var,
-            "realized_variance_proxy": max(actual ** 2, EPS),
-        })
+        row.update(origin_index=origin, target_index=target, actual=actual,
+                   realized_variance_proxy=actual**2)
+        if dates is not None:
+            row.update(origin_date=dates[origin-1], target_date=dates[target])
+        records.append(row)
 
-    if not records:
-        raise ValueError("No forecasts produced; revise window, evaluation size, or horizon.")
-
-    actual = np.asarray([row["actual"] for row in records])
-    model_names = ("OLS", "ARIMA", "ARIMA_GARCH_mean", "OLS_GARCH_mean", "Naive")
-    forecasts = {name: np.asarray([row[name] for row in records]) for name in model_names}
-    losses = {name: (actual - forecasts[name]) ** 2 for name in model_names}
-    naive_rmse = max(rmse(actual, forecasts["Naive"]), EPS)
-    naive_mae = max(mae(actual, forecasts["Naive"]), EPS)
-
-    mean_scores = {}
-    for name in model_names:
-        forecast = forecasts[name]
-        model_rmse = rmse(actual, forecast)
-        model_mae = mae(actual, forecast)
-        mean_scores[name] = {
-            "RMSE": model_rmse,
-            "MAE": model_mae,
-            "RMSE_loss_ratio_vs_Naive": model_rmse / naive_rmse,
-            "RMSE_vs_Naive_pct": 100 * model_rmse / naive_rmse,
-            "MAE_loss_ratio_vs_Naive": model_mae / naive_mae,
-            "MAE_vs_Naive_pct": 100 * model_mae / naive_mae,
-            "directional_accuracy_pct": float(
-                100 * np.mean(np.sign(actual) == np.sign(forecast))
-            ),
-            "cumulative_squared_loss": float(np.sum(losses[name])),
-        }
-
-    realized_variance = np.asarray([row["realized_variance_proxy"] for row in records])
-    arima_garch_variance = np.asarray(
-        [row["ARIMA_GARCH_variance"] for row in records]
-    )
-    ols_garch_variance = np.asarray([row["OLS_GARCH_variance"] for row in records])
-    historical_variance = []
-    for row in records:
-        origin = row["origin_index"]
-        start = max(0, origin - window) if scheme == "rolling" else 0
-        historical_variance.append(max(float(np.var(y[start:origin], ddof=1)), EPS))
-    historical_variance = np.asarray(historical_variance)
-
-    variance_scores = {}
-    for name, variance in (
-        ("ARIMA_GARCH", arima_garch_variance),
-        ("OLS_GARCH", ols_garch_variance),
-        ("Historical_Variance_Naive", historical_variance),
-    ):
-        variance_scores[name] = {
-            "Variance_RMSE": rmse(realized_variance, variance),
-            "QLIKE": qlike(realized_variance, variance),
-        }
-    baseline = variance_scores["Historical_Variance_Naive"]
+    actual = np.asarray([r["actual"] for r in records])
+    names = ("OLS", "ARIMA", "ARIMA_GARCH_mean", "OLS_GARCH_mean", "Naive")
+    forecasts = {n: np.asarray([r[n] for r in records]) for n in names}
+    mean_scores = {n: mean_metrics(actual, f) for n, f in forecasts.items()}
+    rv = actual**2
+    # Squared raw returns estimate the conditional second moment, not a centered
+    # variance. Add mean squared for hybrids; the historical benchmark uses
+    # the training second moment. Keep raw conditional variance in the records.
+    vol = {}
+    for name, var_key, mean_key in [
+        ("ARIMA_GARCH", "ARIMA_GARCH_variance", "ARIMA_GARCH_mean"),
+        ("OLS_GARCH", "OLS_GARCH_variance", "OLS_GARCH_mean"),
+        ("Historical_Variance_Naive", "Historical_variance", None),
+    ]:
+        if mean_key:
+            variance = np.asarray([r[var_key] + r[mean_key]**2 for r in records])
+        else:
+            variance = np.asarray([np.mean(y[(r["origin_index"]-window if scheme=="rolling" else 0):r["origin_index"]]**2) for r in records])
+        vol[name] = {"Variance_RMSE": rmse(rv, variance), "QLIKE": qlike(rv, variance)}
+    base = vol["Historical_Variance_Naive"]
     for name in ("ARIMA_GARCH", "OLS_GARCH"):
-        variance_scores[name]["Variance_RMSE_vs_Naive_pct"] = (
-            100 * variance_scores[name]["Variance_RMSE"]
-            / max(baseline["Variance_RMSE"], EPS)
-        )
-        variance_scores[name]["QLIKE_difference_vs_historical"] = (
-            variance_scores[name]["QLIKE"] - baseline["QLIKE"]
-        )
-
-    dm = {
-        f"{name}_vs_Naive": dm_test(losses[name], losses["Naive"], horizon)
-        for name in model_names[:-1]
-    }
+        vol[name]["Variance_RMSE_vs_Naive_pct"] = 100 * vol[name]["Variance_RMSE"] / max(base["Variance_RMSE"], EPS)
+        vol[name]["QLIKE_difference_vs_historical"] = vol[name]["QLIKE"] - base["QLIKE"]
+    losses = {n: (actual-f)**2 for n, f in forecasts.items()}
+    dm = {f"{n}_vs_Naive": dm_test(losses[n], losses["Naive"], horizon) for n in names[:-1]}
     dm["OLS_vs_ARIMA"] = dm_test(losses["OLS"], losses["ARIMA"], horizon)
     return {
-        "units": {
-            "returns": "percentage points",
-            "RMSE_MAE": "percentage points",
-            "variance": "percentage-points squared",
-            "relative_metrics": "percent",
-        },
-        "design": {
-            "scheme": scheme,
-            "window": int(window),
-            "evaluation_size": len(records),
-            "horizon": int(horizon),
-            "arima_order": list(arima_order),
-            "first_target_index": records[0]["target_index"],
-            "last_target_index": records[-1]["target_index"],
-        },
-        "mean_race": mean_scores,
-        "volatility_race": variance_scores,
-        "die-bold_mariano": dm,
-        "forecasts": records,
+        "units": {"returns":"percentage points", "MSE":"percentage points squared", "R2":"unitless", "variance":"percentage points squared"},
+        "design": {"scheme":scheme, "window":window, "evaluation_size":len(records), "horizon":horizon,
+                   "arima_order":list(arima_order), "first_target_index":records[0]["target_index"],
+                   "last_target_index":records[-1]["target_index"], "target":"daily log return h observations ahead",
+                   "first_target_date":records[0].get("target_date"), "last_target_date":records[-1].get("target_date")},
+        "mean_race":mean_scores, "volatility_race":vol, "die-bold_mariano":dm, "forecasts":records,
+        "fit_warnings": {k:sum(not r["converged"][k] for r in records) for k in records[0]["converged"]},
     }
 
 
-def fit_next_forecast(returns, exog, window=500, horizon=1, arima_order=(1, 0, 1),
-                     ols_weights=None):
-    y = np.asarray(returns, float)
-    x = np.asarray(exog, float)
-    if y.ndim != 1 or x.ndim != 2 or len(y) != len(x) or x.shape[1] < 2:
-        raise ValueError("returns and exog must align; exog needs at least 2 columns.")
-    if len(y) < 60 or not np.isfinite(y).all() or not np.isfinite(x).all():
-        raise ValueError("At least 60 finite observations are required.")
-    start = max(0, len(y) - window)
-    train_y, train_x = y[start:], x[start:]
-    next_x = x[-1]
-    ols_mean, _ = ols_fit_forecast(train_y, train_x, next_x)
+def fit_next_forecast(returns, exog, window=250, horizon=1, arima_order=(1,0,0),
+                     ols_weights=None, scheme="rolling"):
     if ols_weights is not None:
-        weights = np.asarray(ols_weights, dtype=float)
-        if weights.shape != (3,) or len(train_y) < 3:
-            raise ValueError("Manual OLS weights require three coefficients and three returns.")
-        ols_mean = float(np.dot(weights, train_y[-1:-4:-1]))
-    arima_mean, _ = arima_fit_forecast(train_y, arima_order, horizon)
-    arima_garch_mean, arima_garch_var = _arima_garch_forecast(
-        train_y, arima_order, "t", horizon
-    )
-    ols_garch_mean, ols_garch_var = ols_garch_fit_forecast(
-        train_y, train_x, next_x, horizon, "t"
-    )
-    return {
-        "OLS": ols_mean,
-        "ARIMA": arima_mean,
-        "ARIMA_GARCH_mean": arima_garch_mean,
-        "OLS_GARCH_mean": ols_garch_mean,
-        "Naive": 0.0,
-        "ARIMA_GARCH_variance": arima_garch_var,
-        "OLS_GARCH_variance": ols_garch_var,
-        "training_observations": len(train_y),
-        "window": window,
-        "horizon": horizon,
-    }
+        raise ValueError("Manual weights are not fitted OLS; remove them for the official race.")
+    y,x = _validate(returns, exog, window, horizon, scheme, arima_order)
+    result = _fit_at_origin(y,x,len(y),window,scheme,horizon,arima_order,"t")
+    return {**result, "window":window, "horizon":horizon, "scheme":scheme}

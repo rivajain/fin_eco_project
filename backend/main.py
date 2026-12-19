@@ -23,11 +23,12 @@ app.add_middleware(
 
 class ForecastRequest(BaseModel):
     returns: list[float] = Field(min_length=60)
-    exog: list[list[float]] = Field(min_length=60, description="Aligned features with at least two columns.")
+    exog: list[list[float]] = Field(min_length=60, description="Contemporaneous features x[t] at observation t, used only for later targets; at least two columns.")
     window: int = Field(default=250, ge=60)
     horizon: int = Field(default=1, ge=1, le=5)
-    arima_order: tuple[int, int, int] = (1, 0, 1)
+    arima_order: tuple[int, int, int] = (1, 0, 0)
     ols_weights: tuple[float, float, float] | None = None
+    scheme: Literal["rolling", "expanding"] = "rolling"
 
     @model_validator(mode="after")
     def check_alignment(self):
@@ -40,12 +41,12 @@ class ForecastRequest(BaseModel):
 
 class EvaluationRequest(BaseModel):
     returns: list[float] = Field(min_length=100)
-    exog: list[list[float]] = Field(min_length=100, description="Date-aligned explanatory variables; at least two columns.")
+    exog: list[list[float]] = Field(min_length=100, description="Contemporaneous features x[t] at observation t, used only for later targets; at least two columns.")
     window: int = Field(default=250, ge=60)
     evaluation_size: int = Field(default=250, ge=20)
     horizon: int = Field(default=1, ge=1, le=5)
     scheme: Literal["rolling", "expanding"] = "rolling"
-    arima_order: tuple[int, int, int] = (1, 0, 1)
+    arima_order: tuple[int, int, int] = (1, 0, 0)
 
     @model_validator(mode="after")
     def check_alignment(self):
@@ -111,7 +112,7 @@ def forecast(req: ForecastRequest):
     try:
         return fit_next_forecast(req.returns, req.exog, window=req.window,
                                  horizon=req.horizon, arima_order=req.arima_order,
-                                 ols_weights=req.ols_weights)
+                                 ols_weights=req.ols_weights, scheme=req.scheme)
     except (ValueError, np.linalg.LinAlgError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -166,3 +167,50 @@ def market_history(ticker: str, period: str = "2y", interval: str = "1d"):
         }
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Unable to retrieve history: {exc}") from exc
+
+# These endpoints are the authoritative data path for the interactive race.
+from functools import lru_cache
+from dataset import load_dataset
+
+class RaceSettings(BaseModel):
+    asset: Literal["brent", "wti", "gold"] = "wti"
+    window: int = Field(default=250, ge=60, le=1000)
+    evaluation_size: int = Field(default=250, ge=20, le=500)
+    horizon: int = Field(default=1, ge=1, le=5)
+    scheme: Literal["rolling", "expanding"] = "rolling"
+    arima_order: tuple[int, int, int] = (1, 0, 0)
+
+@app.get("/dataset/{asset}")
+def dataset(asset: str):
+    try:
+        return load_dataset(asset.lower())
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+@lru_cache(maxsize=12)
+def cached_race(asset, window, evaluation_size, horizon, scheme, order):
+    data = load_dataset(asset)
+    result = rolling_evaluation(data["returns"], data["exog"], window, evaluation_size,
+                                horizon, scheme, order, dates=data["dates"])
+    result["asset"] = asset
+    result["source"] = data["source"]
+    result["features"] = data["features"]
+    return result
+
+@app.post("/race")
+def race(req: RaceSettings):
+    try:
+        return cached_race(req.asset, req.window, req.evaluation_size, req.horizon,
+                           req.scheme, req.arima_order)
+    except (ValueError, np.linalg.LinAlgError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+@app.post("/latest")
+def latest(req: RaceSettings):
+    try:
+        data = load_dataset(req.asset)
+        result = fit_next_forecast(data["returns"], data["exog"], req.window, req.horizon,
+                                   req.arima_order, scheme=req.scheme)
+        return {**result, "origin_date": data["dates"][-1], "asset": req.asset}
+    except (ValueError, np.linalg.LinAlgError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc

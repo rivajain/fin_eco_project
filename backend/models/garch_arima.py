@@ -44,6 +44,7 @@ from scipy import stats
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 from evaluation import dm_test, mae, qlike, rmse
+from models.garch import forecast_variance
 
 DATA_FILE = BACKEND_DIR / "data" / "returns.csv"
 OUT_DIR = Path(__file__).resolve().parent / "outputs"
@@ -93,8 +94,9 @@ def select_spec(y_train: np.ndarray, max_p: int = 2, max_q: int = 2, criterion: 
 def forecast_from_fit(ar, dist: str, horizon: int) -> tuple[float, float]:
     """Return mean and variance forecasts from an already fitted ARIMA model."""
     mean_fc = float(np.asarray(ar.forecast(steps=horizon))[horizon - 1])
-    g = fit_garch(np.asarray(ar.resid), dist)
-    var_fc = float(g.forecast(horizon=horizon, reindex=False).variance.values[-1, horizon - 1])
+    innovation_var, _ = forecast_variance(np.asarray(ar.resid)[max(1, int(ar.loglikelihood_burn)):], horizon, dist, full=True)
+    psi = np.asarray(ar.impulse_responses(steps=horizon - 1), dtype=float)
+    var_fc = float(np.dot(psi[:horizon] ** 2, innovation_var[::-1]))
     return mean_fc, max(var_fc, EPS)
 
 
@@ -139,7 +141,9 @@ def diagnostics(y_train: np.ndarray, order, dist: str) -> dict:
 def rolling_forecasts(y: np.ndarray, dates: pd.DatetimeIndex, order, dist: str, eval_size: int,
                       horizon: int, scheme: str, window: int | None) -> pd.DataFrame:
     n = len(y)
-    first_origin = n - eval_size
+    first_origin = n - eval_size - horizon + 1
+    if first_origin < 60:
+        raise ValueError("Insufficient estimation observations for the requested forecast count.")
     rows = []
     origins = range(first_origin, n - horizon + 1)
     for i, o in enumerate(origins):
@@ -225,7 +229,7 @@ def main() -> None:
         a.eval_size = int((dates >= pd.Timestamp(a.eval_start)).sum())
     if a.eval_size >= len(y) - 250:
         sys.exit(f"eval-size {a.eval_size} leaves too little training data ({len(y)} obs).")
-    train = y[: len(y) - a.eval_size]
+    train = y[: len(y) - a.eval_size - a.horizon + 1]
     print(f"{a.asset}: {len(y)} returns, training {len(train)} "
           f"({dates[0].date()} to {dates[len(train) - 1].date()}), evaluation {a.eval_size}")
 
